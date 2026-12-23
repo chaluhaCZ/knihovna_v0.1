@@ -5,9 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#183c37">
   <title>NOK 2027 · Dorian — Style C</title>
-  <link rel="stylesheet" href="dorian.css?v=style-c">
+  <link rel="stylesheet" href="dorian.css?v=cover-1">
   <script type="importmap">{"imports":{"three":"./vendor/three/three.module.min.js","three/addons/":"./vendor/three/addons/"}}</script>
-  <script type="module" src="dorian.js?v=mobile-1"></script>
+  <script type="module" src="dorian.js?v=cover-1"></script>
 </head>
 <body>
   <div id="view" aria-label="Záběr kamery nebo simulace"></div>
@@ -27,9 +27,9 @@
     <div id="simulate" hidden>
       <button id="find" class="small">Najít Doriana</button><button id="book" class="small">Skenovat knihu</button><button id="lose" class="small secondary">Ztratit obrázek</button>
     </div>
-    <div class="inventory">
+    <div class="inventory" id="inventory">
       <img id="collection-image" src="assets/dorian/empty-portrait.jpg" alt="">
-      <div><strong>Moje sbírka</strong><span id="collection"></span></div>
+      <div><strong id="inventory-label">Moje sbírka</strong><span id="book-clue-title" hidden>Obraz Doriana Graye</span><span id="collection"></span></div>
       <button id="reset" class="small secondary">Resetovat</button>
     </div>
     <p id="warning" class="sub" hidden></p>

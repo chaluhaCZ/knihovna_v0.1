@@ -7,3 +7,5 @@ button{color:#2e3425}button.secondary{color:#fff0d3}.eyebrow,.statusline span{co
 #view .demo-plate{z-index:-1}
 #view .demo-photo{transition:none}
 body.animating header{opacity:0;pointer-events:none}body.animating #hud{opacity:0;pointer-events:none}
+
+.inventory.book-clue img{width:clamp(60px,19vw,84px);height:auto;aspect-ratio:620/950;object-fit:contain;flex-shrink:0;border:1px solid #ffffff34}.inventory.book-clue strong{font-size:15px;color:var(--mint)}#book-clue-title{font-size:13px;font-weight:650;color:var(--cream)}

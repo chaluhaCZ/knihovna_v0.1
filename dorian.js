@@ -13,6 +13,7 @@ const KEY='nok-2027-dorian-test-2';
 const HIDEOUT_RATIOS={0:560/438,2:1.5};
 const isHideout=i=>i===0||i===2;
 const BOOK_RATIO=950/620;
+const BOOK_COVER=ASSETS+'book-target.png';
 const BASE_SCALE=.86;
 const view=$('view');
 const ease=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x)};
@@ -29,6 +30,8 @@ if(new URLSearchParams(location.search).get('debug')==='perf'){
     quality:quality?.level,fps:quality?.fps,renderPixelRatio:renderer?.getPixelRatio(),
     trackerPhase:trackingGate?.phase||'none',trackerRunning:!!ar?.controller?.processingVideo,
     cameraPlaying:!!ar?.video&&!ar.video.paused,triangles:renderer?.info.render.triangles,
+    clueVisible:isHideout(current)&&!!anchors[current]?.group.visible&&!!restoredPlanes[current]?.visible,
+    clueImage:isHideout(current)?restoredPlanes[current]?.material.map?.image?.src:null,
     saved:{...state},error:errorMessage});
 }
 function pauseTracking(){if(mode==='camera')trackingGate?.pause()}
@@ -52,7 +55,14 @@ function renderUI(){
   $('catch').hidden=!(ready&&isHideout(current)&&!state.caught&&!busy&&mixer);
   $('reset').disabled=busy||!ready;$('exit').disabled=busy;
   for(const name of ['find','book','lose'])$(name).disabled=busy||!ready;
-  $('collection-image').src=ASSETS+(state.caught?'restored-portrait.png':'empty-portrait.jpg');
+  const needsBook=state.caught&&!state.returned;
+  const collectionImage=$('collection-image');
+  const nextImage=state.caught?BOOK_COVER:ASSETS+'empty-portrait.jpg';
+  if(collectionImage.getAttribute('src')!==nextImage)collectionImage.src=nextImage;
+  collectionImage.alt=state.caught?'Obálka knihy Obraz Doriana Graye':'';
+  $('inventory').classList.toggle('book-clue',needsBook);
+  $('inventory-label').textContent=needsBook?'Najdi tuto knihu':'Moje sbírka';
+  $('book-clue-title').hidden=!needsBook;
   document.body.classList.toggle('animating',busy);
   if(caughtStorageProblem){$('warning').hidden=false;$('warning').textContent='Prohlížeč nepovolil ukládání; pokrok nemusí přežít zavření stránky.'}
   if(busy||!ready)return;
@@ -91,7 +101,7 @@ async function loadAssets(){
   const [gltf,book,image,paper]=await Promise.all([
     loader.loadAsync(ASSETS+'Dorian_Catch_C.glb'),
     loader.loadAsync(ASSETS+'Dorian_Return_C.glb'),
-    loadImage(ASSETS+'restored-portrait.png'),
+    loadImage(BOOK_COVER),
     loadImage(ASSETS+'antique-page.png')
   ]);
   returnGltf=book;pageImage=paper;
@@ -103,8 +113,9 @@ async function loadAssets(){
   actions=Object.fromEntries(gltf.animations.map(clip=>[clip.name,mixer.clipAction(clip)]));
   if(!actions.Idle||!actions.Catch||!root)throw Error('Chybí animace Doriana.');
   const texture=new THREE.Texture(image);texture.colorSpace=THREE.SRGBColorSpace;texture.needsUpdate=true;
-  for(const [i,ratio] of Object.entries(HIDEOUT_RATIOS)){
-    const plane=new THREE.Mesh(new THREE.PlaneGeometry(1,ratio),new THREE.MeshBasicMaterial({map:texture,transparent:true,opacity:0,depthWrite:false,side:THREE.DoubleSide,toneMapped:false}));
+  // Show the same full, undistorted photographed cover over either hideout.
+  for(const i of Object.keys(HIDEOUT_RATIOS)){
+    const plane=new THREE.Mesh(new THREE.PlaneGeometry(1,BOOK_RATIO),new THREE.MeshBasicMaterial({map:texture,transparent:true,opacity:0,depthWrite:false,side:THREE.DoubleSide,toneMapped:false}));
     plane.position.z=.006;plane.visible=false;anchors[i].group.add(plane);restoredPlanes[i]=plane;
   }
   restorePortraits();
