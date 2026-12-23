@@ -4,33 +4,43 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#183c37">
-  <title>NOK 2027 · Dorian — Style C</title>
-  <link rel="stylesheet" href="dorian.css?v=cover-1">
+  <title>NOK 2027 · Ztracené příběhy</title>
+  <link rel="stylesheet" href="dorian.css?v=whitefang-1">
   <script type="importmap">{"imports":{"three":"./vendor/three/three.module.min.js","three/addons/":"./vendor/three/addons/"}}</script>
-  <script type="module" src="dorian.js?v=cover-1"></script>
+  <script type="module" src="dorian.js?v=whitefang-1"></script>
 </head>
 <body>
   <div id="view" aria-label="Záběr kamery nebo simulace"></div>
-  <header><div><span class="eyebrow">NOK 2027 · Style C</span><h1>Ztracený Dorian</h1></div><a href="dorian-targets.html" class="link">Obrázky ke skenování ↗</a></header>
+  <header><div><span class="eyebrow">NOK 2027</span><h1>Ztracené příběhy</h1></div><a href="dorian-targets.html" class="link">Obrázky ke skenování ↗</a></header>
   <main id="intro">
-    <img src="assets/dorian/style-c-portrait.jpg" alt="3D postava Doriana v cylindru">
-    <h2>Vrať Doriana do jeho příběhu.</h2>
-    <p>Najdi jeho obrázek, chyť 3D postavu a naskenuj obálku knihy <i>Obraz Doriana Graye</i>.</p>
+    <div class="intro-pictures"><img src="assets/dorian/style-c-portrait.jpg" alt="Dorian Gray"><img src="assets/wolf/wolf-portrait.jpg" alt="Bílý tesák"></div>
+    <h2>Vrať postavy do jejich příběhů.</h2>
+    <p>Najdi Dorianův obraz a vlčí stopy. Chyť postavy a vrať je do správných knih.</p>
     <button id="start" disabled>Spustit kameru</button>
     <button id="demo" class="secondary" disabled>Vyzkoušet bez kamery</button>
-    <p class="sub">Dorianův pokrok zůstává v tomto prohlížeči.</p>
+    <p class="sub">Tvůj pokrok zůstává v tomto prohlížeči.</p>
   </main>
   <aside id="hud" hidden>
     <div class="statusline"><span id="mode"></span><button id="exit" class="small">Ukončit</button></div>
     <p id="status" role="status" aria-live="polite"></p>
-    <button id="catch" hidden>Chytit Doriana</button>
+    <button id="catch" hidden>Chytit postavu</button>
     <div id="simulate" hidden>
-      <button id="find" class="small">Najít Doriana</button><button id="book" class="small">Skenovat knihu</button><button id="lose" class="small secondary">Ztratit obrázek</button>
+      <button id="find" class="small">Najít Doriana</button><button id="book" class="small">Dorianova kniha</button>
+      <button id="findWolf" class="small">Najít vlka</button><button id="wolfBook" class="small">Vlčí kniha</button>
+      <button id="lose" class="small secondary">Ztratit obrázek</button>
     </div>
-    <div class="inventory" id="inventory">
-      <img id="collection-image" src="assets/dorian/empty-portrait.jpg" alt="">
-      <div><strong id="inventory-label">Moje sbírka</strong><span id="book-clue-title" hidden>Obraz Doriana Graye</span><span id="collection"></span></div>
-      <button id="reset" class="small secondary">Resetovat</button>
+    <div id="inventory">
+      <div class="inventory-heading"><strong>Moje sbírka</strong><span id="total"></span><button id="reset" class="small secondary">Resetovat</button></div>
+      <div class="inventory-cards">
+        <div class="inventory-card" id="card-dorian">
+          <img id="collection-image" src="assets/dorian/empty-portrait.jpg" alt="">
+          <div class="inventory-copy"><strong>Dorian Gray</strong><span id="collection"></span><span id="inventory-label" hidden>Najdi tuto knihu</span><span id="book-clue-title" hidden>Obraz Doriana Graye</span></div>
+        </div>
+        <div class="inventory-card" id="card-wolf">
+          <img id="wolf-collection-image" src="assets/wolf/wolf-tracks.jpg" alt="">
+          <div class="inventory-copy"><strong>Bílý tesák</strong><span id="wolf-collection"></span><span id="wolf-inventory-label" hidden>Najdi tuto knihu</span><span id="wolf-book-clue-title" hidden>Bílý tesák</span></div>
+        </div>
+      </div>
     </div>
     <p id="warning" class="sub" hidden></p>
   </aside>

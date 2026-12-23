@@ -1,6 +1,6 @@
 <!doctype html><meta charset="utf-8"><script type="module">
 import {Compiler} from './vendor/mindar/mindar-image.prod.js';
 const image=url=>new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=url});
-window.compileTargets=async()=>{const imgs=await Promise.all(['assets/dorian/hideout.jpg','assets/dorian/book-target.png','assets/dorian/empty-portrait.jpg'].map(image));const compiler=new Compiler();await compiler.compileImageTargets(imgs,p=>{window.progress=p;console.log('compile',p)});const a=compiler.exportData();return Array.from(a)};
+window.compileTargets=async()=>{const imgs=await Promise.all(['assets/dorian/hideout.jpg','assets/dorian/book-target.png','assets/dorian/empty-portrait.jpg','assets/wolf/wolf-tracks.jpg','assets/wolf/Wolf_book_cover.png'].map(image));const compiler=new Compiler();await compiler.compileImageTargets(imgs,p=>{window.progress=p;console.log('compile',p)});const a=compiler.exportData();return Array.from(a)};
 window.ready=true;
 </script>
