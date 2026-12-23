@@ -1,43 +1,42 @@
 <!doctype html>
-<html lang="en">
+<html lang="cs">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#142e27">
-  <title>Library Treasure Hunt</title>
-  <link rel="icon" href="assets/markers/octopus-hideout.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="styles.css">
-  <script defer src="vendor/aframe-1.6.0.min.js"></script>
-  <script defer src="vendor/arjs-3.4.8.js"></script>
-  <script type="module" src="hunt.js"></script>
+  <meta name="theme-color" content="#183c37">
+  <title>NOK 2027 · Dorian — test 2</title>
+  <link rel="stylesheet" href="dorian.css">
+  <script type="importmap">{"imports":{"three":"./vendor/three/three.module.min.js","three/addons/":"./vendor/three/addons/"}}</script>
+  <script defer src="assets/dorian/capture-effect.js"></script>
+  <script defer src="assets/dorian/return-effect.js"></script>
+  <script type="module" src="dorian.js"></script>
 </head>
 <body>
-  <header class="site-header">
-    <h1>Library Treasure Hunt</h1>
-    <a href="markers.html">Marker sheet</a>
-  </header>
-  <main class="hunt">
-    <section class="scanner" aria-labelledby="scan-title">
-      <div id="camera" class="camera">
-        <div id="camera-intro" class="camera-intro">
-          <h2 id="scan-title">Find the escaped characters</h2>
-          <p>Scan a hiding-place marker, catch the character, then find its book.</p>
-          <button id="start" type="button">Start camera</button>
-        </div>
-      </div>
-      <div class="scan-controls">
-        <p id="status" role="status">Allow camera access to start the hunt.</p>
-        <button type="button" id="catch" hidden>Catch</button>
-      </div>
-    </section>
-    <section class="collection" aria-labelledby="collection-title">
-      <div class="collection-heading">
-        <h2 id="collection-title">Your collection <span id="count"></span></h2>
-        <button class="text-button" type="button" id="reset">Reset progress</button>
-      </div>
-      <ul id="characters"></ul>
-      <p id="storage-warning" hidden>Progress can only be saved for this visit. Your browser blocked local storage.</p>
-    </section>
+  <div id="view" aria-label="Záběr kamery nebo simulace"></div>
+  <header><div><span class="eyebrow">NOK 2027 · Test 2</span><h1>Ztracený Dorian</h1></div><a href="dorian-targets.html" class="link">Testovací obrázky ↗</a></header>
+  <main id="intro">
+    <img src="assets/dorian/hideout.jpg" alt="3D postava Doriana v cylindru">
+    <h2>Vrať Doriana do jeho příběhu.</h2>
+    <p>Najdi jeho obrázek, chyť 3D postavu a naskenuj obálku knihy <i>Obraz Doriana Graye</i>.</p>
+    <button id="start" disabled>Spustit kameru</button>
+    <button id="demo" class="secondary" disabled>Vyzkoušet bez kamery</button>
+    <p class="sub">Testovací verze · Dorianův pokrok zůstává v tomto prohlížeči.</p>
+    <a href="legacy.html" class="link">Původní hra s liškou a chobotnicí</a>
   </main>
+  <aside id="hud" hidden>
+    <div class="statusline"><span id="mode"></span><button id="exit" class="small">Ukončit</button></div>
+    <p id="status" role="status" aria-live="polite"></p>
+    <button id="catch" hidden>Chytit Doriana</button>
+    <div id="simulate" hidden>
+      <button id="find" class="small">Najít Doriana</button><button id="book" class="small">Skenovat knihu</button><button id="lose" class="small secondary">Ztratit obrázek</button>
+    </div>
+    <div class="inventory">
+      <img src="assets/dorian/hideout.jpg" alt="">
+      <div><strong>Moje sbírka</strong><span id="collection"></span></div>
+      <button id="reset" class="small secondary">Resetovat</button>
+    </div>
+    <p id="warning" class="sub" hidden></p>
+  </aside>
+  <noscript>Pro spuštění hry povol JavaScript.</noscript>
 </body>
 </html>

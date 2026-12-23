@@ -1,23 +1,23 @@
-# Library Treasure Hunt
+# NOK 2027 — Test 2: Dorian
 
-Two characters have escaped from their books. Scan a hiding-place marker, tap **Catch**, then scan the matching book page and hold the phone steady until the character disappears. Progress is stored in the visitor's browser. Each phone has its own collection.
+This separate branch tests the December 23 image-tracking design. The original November fox/octopus hunt remains at [legacy.html](legacy.html) and its marker sheet at [markers.html](markers.html); main is unchanged.
 
-## Set up the hunt
+## Phone test
 
-1. Publish the repository with GitHub Pages using **Settings → Pages → Deploy from a branch**. Select `main` and `/ (root)` and share the resulting HTTPS page. The hunt runs from static files and requires no paid services.
-2. Open **Marker sheet** on the site and print at 100%. It contains all four markers, including the two book targets. Leave each marker's white margin intact.
-3. Put the hiding markers near the shelves. Place each book marker flat on the open page, with the edge labeled **Top** pointing up the page. The character approaches from the marker's left edge, so leave space to that side where possible.
-4. Open the HTTPS page in Safari on iPhone or Chrome on Android. Tap **Start camera** and grant access. Keep the frame well lit and the whole marker visible. Try each location on a phone before opening the hunt to visitors.
+1. Open the GitHub Pages site over HTTPS in Safari (iOS) or Chrome (Android). Select **Spustit kameru** and grant camera access.
+2. Open [dorian-targets.html](dorian-targets.html) on another device or print it. Scan the Dorian illustration. A real animated 3D GLB should appear approximately larger than the target.
+3. Tap **Chytit Doriana**. The Catch animation and suction overlay play for 2.8 seconds and the character is saved as caught.
+4. Scan the exact front cover of *Obraz Doriana Graye* shown on the target sheet. The automatic 3.6-second 2.5D return animation approaches the portrait, enters it and marks Dorian returned. Hold the book steady.
+5. Refresh: the collection should persist. Reset the phone's Test 2 collection using **Resetovat**.
+6. In **Vyzkoušet bez kamery**, use **Najít Doriana** and **Skenovat knihu** to exercise the same state and animations without live recognition. Demo progress is stored separately so it does not contaminate the camera test.
 
-For desktop development, run `python3 -m http.server 8000` in the repository root and open `http://localhost:8000`. Use the published HTTPS site when testing on a separate phone.
+GitHub Pages: Settings → Pages → Deploy from a branch → test-2 → / (root) → Save. To restore the original published version select main again. Do not merge this experimental branch until it has been tested on actual iOS and Android devices.
 
-## Add a character or change the hunt
+Desktop: run `python3 -m http.server 8000` from the repository root and visit http://localhost:8000. Camera access on a different device requires HTTPS.
 
-- **Add a character.** In [characters.js](characters.js), copy an entry and assign a unique `id`, name, icon and book title. Choose `octopus` or `fox` as its model and set its color. For a new model, export a factory in [models.js](models.js) that returns a Three.js `root` group and a `pose(time, wave, retract)` method.
-- **Match the book.** Create two distinct custom markers with the [AR.js marker generator](https://ar-js-org.github.io/AR.js/three.js/examples/marker-training/examples/generator.html). Keep the default 50% pattern ratio and save each printable image and its matching pattern file in `assets/markers/`. Set `hideout.image` and `hideout.pattern` for the hiding spot, and `page.image` and `page.pattern` for the destination book. The printable sheet updates from the same file. Use a different marker for every hiding spot and every book page.
-- **Adjust size.** Change `size` in the character entry. It scales the 3D model in marker units, where one unit is the width of the black square. The camera stays at its normal zoom. The return animation caps model size at `1.15` to fit the page.
-- **Choose animations.** Set `catchAnimation` to `wave` or `spin`, and `returnAnimation` to `crawl`, `hop`, or `swim`. Customize the animation functions in [hunt.js](hunt.js). Catch animations lead into the collection, and return animations approach the center of the marker before disappearing. Keep the book marker visible until the return completes. If tracking is interrupted, scan the same page again.
+## Assets & tracking
 
-## Included dependencies
-
-A-Frame 1.6.0, AR.js 3.4.8 and its camera calibration file are bundled in [vendor](vendor) so that the game and print sheet can load all assets from the same site. The directory includes upstream license notices. A-Frame is from the [npm release](https://www.npmjs.com/package/aframe/v/1.6.0) and AR.js from the [3.4.8 tag](https://github.com/AR-js-org/AR.js/tree/3.4.8).
+- The combined animated `Dorian_Storybook_Catch.glb` contains today's Idle and Catch clips; the catch overlay and return sprite atlas use today's reusable effect scripts.
+- The return target is the perspective-rectified photograph of the supplied cover. The hideout target is the existing Dorian model preview, selected provisionally for testing. The compiled MindAR file contains these in order: hideout (0), book (1).
+- MindAR 1.2.5 and Three.js 0.152.2 are bundled locally with their upstream MIT license notices. No external CDN or server database is required.
+- The test-only storage keys are distinct from the original game. A production rollout still needs validation of real-book target recognition, camera permissions, visual tracking/scale, and performance on visitor devices.
