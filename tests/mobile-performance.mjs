@@ -1,0 +1,44 @@
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+const source=await readFile(new URL('../assets/dorian/performance.js',import.meta.url),'utf8');
+const {createAnimationClock,AdaptiveQuality,TrackingGate}=await import('data:text/javascript;base64,'+Buffer.from(source).toString('base64'));
+// Nominal timing; first draw starts at zero and a 2-second stall advances 100ms.
+const clock=createAnimationClock(5000);
+assert.equal(clock(100),0);
+assert.equal(clock(116),16);
+assert.equal(clock(2116),116);
+assert.equal(clock(2216,true),116);
+let t=2216,elapsed=116;
+while(elapsed<5000)elapsed=clock(t+=50);
+assert.equal(elapsed,5000);
+const bookClock=createAnimationClock(7000);
+assert.equal(bookClock(0),0);
+let dur=0;
+for(let i=1;i<=420;i++)dur=bookClock(i*1000/60);
+assert.ok(Math.abs(dur-7000)<.00001);
+let ratio=0;const quality=new AdaptiveQuality({setPixelRatio:x=>ratio=x},3);
+assert.equal(ratio,1.5);
+for(let i=0;i<20;i++)quality.observe(i*100,false);
+assert.equal(quality.level,3);assert.equal(ratio,.75);
+assert.equal(quality.settings.particles,.38);
+let ts=1900;
+for(let i=0;i<400;i++)quality.observe(ts+=16,true);
+assert.equal(quality.level,3,'no quality increase during animation');
+for(let i=0;i<900;i++)quality.observe(ts+=16,false);
+assert.equal(quality.level,0,'quality recovers after sustained good frame rate');
+let forwards=[],stops=0,starts=0,resets=0,resolveBoundary;
+const controller={processingVideo:true,onUpdate:e=>forwards.push(e.type),
+ stopProcessVideo(){this.processingVideo=false;stops++},
+ processVideo(v){assert.equal(v,'video');assert.equal(this.processingVideo,false);this.processingVideo=true;starts++}};
+const gate=new TrackingGate(controller,'video',()=>new Promise(resolve=>resolveBoundary=resolve));
+controller.onUpdate({type:'updateMatrix'});assert.deepEqual(forwards,['updateMatrix']);
+gate.pause();assert.equal(gate.phase,'pausing');assert.equal(controller.processingVideo,true);
+controller.onUpdate({type:'updateMatrix'});assert.deepEqual(forwards,['updateMatrix'],'freeze in-flight pose immediately');
+controller.onUpdate({type:'processDone'});assert.equal(gate.phase,'paused');assert.equal(stops,1);
+const resume=gate.resume(()=>resets++);assert.equal(starts,0);resolveBoundary();await resume;
+assert.equal(starts,1);assert.equal(resets,1);assert.equal(gate.phase,'running');
+controller.onUpdate({type:'updateMatrix'});assert.equal(forwards.length,2);
+gate.pause();await gate.resume(()=>resets++);assert.equal(starts,1,'cancel pending pause without creating overlapping loop');
+controller.onUpdate({type:'processDone'});assert.equal(stops,1);
+gate.dispose();controller.onUpdate({type:'updateMatrix'});assert.equal(forwards.at(-1),'updateMatrix');
+console.log('PASS: nominal catch/return clocks; dropped-frame cap; adaptive downscale/recovery; safe tracking pause, drain, resume and pending-pause cancellation.');

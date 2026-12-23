@@ -1,9 +1,10 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import './assets/dorian/capture-effect.js?v=style-c';
-import './assets/dorian/return-effect.js?v=style-c';
-import { playDorianCatch } from './assets/dorian/catch-runtime.js';
-import { playDorianReturn } from './assets/dorian/return-runtime.js';
+import './assets/dorian/capture-effect.js?v=mobile-1';
+import './assets/dorian/return-effect.js?v=mobile-1';
+import { playDorianCatch } from './assets/dorian/catch-runtime.js?v=mobile-1';
+import { playDorianReturn } from './assets/dorian/return-runtime.js?v=mobile-1';
+import { AdaptiveQuality, TrackingGate } from './assets/dorian/performance.js?v=mobile-1';
 
 const $=id=>document.getElementById(id);
 const ASSETS='./assets/dorian/';
@@ -19,6 +20,29 @@ let mode=null,current=null,busy=false,ready=false,ar=null,renderer=null,camera=n
 let holder=null,root=null,mixer=null,actions={},returnGltf=null,pageImage=null,anchors=[],restoredPlanes={};
 let photo=null,plate=null,animFrame=0,lastTime=0,disposed=false,caughtStorageProblem=false,storageKey=KEY;
 let state={caught:false,returned:false},errorMessage='';
+let trackingGate=null,quality=null,sceneDrawn=true,animationPhase='scan',animationMs=0;
+const currentQuality=()=>quality?.settings;
+function renderAnimationFrame(){renderer.render(scene,camera);sceneDrawn=true}
+// Opt-in, local-only diagnostic snapshots for device testing. No telemetry.
+if(new URLSearchParams(location.search).get('debug')==='perf'){
+  window.nokDorianDebug=()=>({mode,current,busy,ready,phase:animationPhase,ms:animationMs,
+    quality:quality?.level,fps:quality?.fps,renderPixelRatio:renderer?.getPixelRatio(),
+    trackerPhase:trackingGate?.phase||'none',trackerRunning:!!ar?.controller?.processingVideo,
+    cameraPlaying:!!ar?.video&&!ar.video.paused,triangles:renderer?.info.render.triangles,
+    saved:{...state},error:errorMessage});
+}
+function pauseTracking(){if(mode==='camera')trackingGate?.pause()}
+async function resumeTracking(){
+  if(mode!=='camera'||!trackingGate)return;
+  // The animation used the last valid tracked pose. Reacquire from the live
+  // image before showing another anchored object rather than using a stale pose.
+  try{
+    await trackingGate.resume(()=>{
+      for(const a of anchors){a.visible=false;a.group.visible=false}
+      current=null;
+    });
+  }catch(e){console.error(e);errorMessage='Sledování se nepodařilo obnovit. Spusť kameru znovu.'}
+}
 
 function readState(){try{const raw=JSON.parse(localStorage.getItem(storageKey));state={caught:!!(raw?.caught||raw?.returned),returned:!!raw?.returned}}catch{state={caught:false,returned:false};caughtStorageProblem=true}}
 function saveState(){try{localStorage.setItem(storageKey,JSON.stringify(state))}catch{caughtStorageProblem=true}renderUI()}
@@ -92,7 +116,7 @@ function lights(){
   const rim=new THREE.DirectionalLight(0xffcb8b,.65);rim.position.set(2,3,-4);scene.add(rim);
 }
 function configureRenderer(){
-  renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
+  quality=new AdaptiveQuality(renderer,devicePixelRatio);sceneDrawn=true;
   renderer.outputColorSpace=THREE.SRGBColorSpace;
   renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.03;
   renderer.setClearColor(0,0);
@@ -101,9 +125,16 @@ function configureRenderer(){
 function tick(t){
   if(disposed)return;
   const dt=lastTime?Math.min((t-lastTime)/1000,.1):0;lastTime=t;
-  // The catch/return helpers seek their own mixers using wall-clock time.
-  if(!busy)mixer?.update(dt);
-  renderer.render(scene,camera);
+  quality?.observe(t,busy,document.hidden);
+  // A single render per display frame: during cinematics the helpers render
+  // immediately after applying their pose. During scanning, skip the empty
+  // WebGL scene—the camera is a separate, continuously playing video.
+  if(!busy){
+    if(isHideout(current)){
+      if(!state.caught)mixer?.update(dt);
+      renderer.render(scene,camera);sceneDrawn=true;
+    }else if(sceneDrawn){renderer.clear();sceneDrawn=false}
+  }
   animFrame=requestAnimationFrame(tick);
 }
 function resizeDemo(){
@@ -124,7 +155,7 @@ function showHUD(){
 }
 function readyMode(m){
   mode=m;disposed=false;ready=false;storageKey=KEY+(m==='demo'?':demo':'');readState();
-  $('warning').hidden=true;current=null;busy=false;lastTime=0;errorMessage='';showHUD();
+  $('warning').hidden=true;current=null;busy=false;lastTime=0;errorMessage='';trackingGate=null;animationPhase='scan';animationMs=0;showHUD();
 }
 async function startDemo(){
   readyMode('demo');
@@ -140,7 +171,7 @@ async function startCamera(){
   if(!navigator.mediaDevices?.getUserMedia)throw Error('Kamera vyžaduje HTTPS a podporovaný prohlížeč.');
   readyMode('camera');
   const {MindARThree}=await import('./vendor/mindar/mindar-image-three.prod.js');
-  const src=ASSETS+'targets.mind?v=style-c';
+  const src=ASSETS+'targets.mind?v=mobile-1';
   const targetResponse=await fetch(src);if(!targetResponse.ok)throw Error('Nelze načíst obrázkové cíle.');
   ar=new MindARThree({container:view,imageTargetSrc:src,maxTrack:1,uiLoading:'no',uiScanning:'no',uiError:'no'});
   ({scene,camera,renderer}=ar);configureRenderer();
@@ -148,6 +179,7 @@ async function startCamera(){
   anchors.forEach((a,i)=>{a.onTargetFound=()=>markTarget(i);a.onTargetLost=()=>{if(current===i)markTarget(null)}});
   lights();await loadAssets();
   report('Povol přístup ke kameře a počkej na připravení sledování…');await ar.start();
+  trackingGate=new TrackingGate(ar.controller,ar.video);
   renderer.domElement.style.zIndex='1';ar.video.style.zIndex='0';
   if(ar.cssRenderer?.domElement)ar.cssRenderer.domElement.style.pointerEvents='none';
   ready=true;tick(performance.now());renderUI();
@@ -166,28 +198,30 @@ async function simulate(i){
 async function catchDorian(){
   if(!ready||busy||!isHideout(current)||state.caught||!mixer)return;
   const which=current,restorePlane=restoredPlanes[which];
-  busy=true;errorMessage='';report('Chytám Doriana…');renderUI();
+  busy=true;errorMessage='';animationPhase='catch';animationMs=0;report('Chytám Doriana…');renderUI();pauseTracking();
   try{
-    await playDorianCatch({THREE,scene,camera,holder,mixer,root,clip:actions.Catch.getClip(),restorePlane,onCollected:()=>{state.caught=true;saveState()}});
+    await playDorianCatch({THREE,scene,camera,holder,mixer,root,clip:actions.Catch.getClip(),restorePlane,quality:currentQuality,renderFrame:renderAnimationFrame,onFrame:ms=>{animationMs=ms},onCollected:()=>{state.caught=true;saveState()}});
   }catch(e){console.error(e);errorMessage='Chycení se nezdařilo. Zkus to znovu.'}
   finally{
-    busy=false;holder.visible=false;restorePortraits();if(!state.caught)attachModel();renderUI();
+    holder.visible=false;restorePortraits();await resumeTracking();
+    busy=false;animationPhase='scan';if(!state.caught)attachModel();renderUI();
     if(current===1&&state.caught&&!state.returned)void returnToBook();
   }
 }
 async function returnToBook(){
   if(!ready||busy||current!==1||!state.caught||state.returned||!returnGltf||!anchors[1]?.group.visible)return;
-  busy=true;errorMessage='';report('Dorian se vrací do obrazu…');renderUI();
+  busy=true;errorMessage='';animationPhase='return';animationMs=0;report('Dorian se vrací do obrazu…');renderUI();pauseTracking();
   try{
-    await playDorianReturn({THREE,scene,camera,anchorGroup:anchors[1].group,gltf:returnGltf,pageImage,
-      onFrame:ms=>{if(mode==='demo'){const t=ms/1000;photo.style.opacity=String(1-ease((t-.05)/.33)*(1-ease((t-6.28)/.42)))}},
+    await playDorianReturn({THREE,scene,camera,anchorGroup:anchors[1].group,gltf:returnGltf,pageImage,quality:currentQuality,renderFrame:renderAnimationFrame,
+      onFrame:ms=>{animationMs=ms;if(mode==='demo'){const t=ms/1000;photo.style.opacity=String(1-ease((t-.05)/.33)*(1-ease((t-6.28)/.42)))}},
       onReturned:()=>{state.returned=true;saveState()}
     });
   }catch(e){console.error(e);errorMessage='Návrat se nezdařil. Naskenuj obálku znovu.'}
-  finally{if(photo)photo.style.opacity='1';busy=false;renderUI()}
+  finally{if(photo)photo.style.opacity='1';await resumeTracking();busy=false;animationPhase='scan';renderUI()}
 }
 function stop(){
   disposed=true;ready=false;cancelAnimationFrame(animFrame);removeEventListener('resize',resizeDemo);
+  trackingGate?.dispose();trackingGate=null;quality=null;
   if(ar){try{ar.stop()}catch{}try{ar.video?.srcObject?.getTracks().forEach(t=>t.stop())}catch{}}
   renderer?.dispose();scene?.traverse(o=>{if(o.isMesh){o.geometry?.dispose();const ms=Array.isArray(o.material)?o.material:[o.material];ms.forEach(m=>m?.dispose())}});
   view.replaceChildren();ar=null;renderer=null;scene=null;camera=null;mixer=null;holder=null;returnGltf=null;anchors=[];restoredPlanes={};photo=null;plate=null;mode=null;busy=false;current=null;
