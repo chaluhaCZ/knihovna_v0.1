@@ -29,3 +29,28 @@ body.animating header{opacity:0;pointer-events:none}body.animating #hud{opacity:
 .wolf-catch-flash{position:fixed;inset:0;z-index:10000;pointer-events:none;opacity:0;background:radial-gradient(ellipse at 50% 50%,#fff5ce,#f3cb7c 18%,#f6d79a20 60%,transparent 80%)}
 @media(max-width:370px){.inventory-card{padding:5px;gap:5px}.inventory-copy strong{font-size:11px}.inventory-copy span{font-size:10px}#hud{padding:9px;gap:6px}#status{font-size:13px;min-height:32px}}
 @media(max-width:420px){header h1{font-size:clamp(16px,4.7vw,21px)}header .link{max-width:119px;line-height:1.15;text-align:right}#simulate .small{min-height:32px;padding:5px 8px}#simulate #lose{min-height:28px}#hud{gap:7px}}
+
+/* Three independent quests. Keep the 3-card HUD compact on phones. */
+.intro-pictures{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+#intro .intro-pictures img{height:136px}
+#hud{max-width:620px}
+.inventory-cards{grid-template-columns:repeat(3,minmax(0,1fr))}
+.inventory-card.book-clue img{width:clamp(42px,12vw,62px)}
+#nautilus-book-clue-title{overflow-wrap:anywhere}
+#view.nautilus-book-scene{background:radial-gradient(ellipse at 50% 40%,#457480,#22434f 62%,#122a38)}
+.nautilus-bubble-layer{position:fixed;inset:0;width:100%;height:100%;z-index:10000;pointer-events:none}
+.nautilus-catch-clue{position:fixed;right:7%;top:50%;transform:translateY(-42%);z-index:10001;text-align:center;width:clamp(100px,24vw,210px);display:flex;flex-direction:column;align-items:center;gap:7px;opacity:0;pointer-events:none;color:#fce0a7;text-shadow:0 2px 6px #13242e;font-size:13px;font-weight:650}
+.nautilus-catch-clue img{display:block;width:100%;height:auto;max-height:46vh;object-fit:contain;filter:drop-shadow(0 7px 12px #081c2e90);border-radius:4px}
+.nautilus-catch-clue.portrait{top:auto;bottom:15%;right:auto;left:50%;transform:translateX(-50%);width:auto;height:31%;max-width:46vw;font-size:12px}
+.nautilus-catch-clue.portrait img{width:auto;height:calc(100% - 23px);max-width:45vw;max-height:none;object-fit:contain}
+.nautilus-confirm{bottom:max(5%,env(safe-area-inset-bottom))}
+@media(max-width:500px){
+ .inventory-card{flex-direction:column;align-items:center;text-align:center;gap:4px;padding:5px 3px}
+ .inventory-copy strong{font-size:11px}.inventory-copy span{font-size:10px}
+ .inventory-card.book-clue img{width:auto;height:58px;max-width:100%;aspect-ratio:auto}
+ .inventory-card.book-clue .inventory-copy>span[id$="book-clue-title"]{font-size:10px;overflow-wrap:anywhere}
+ .inventory-heading{gap:5px}.inventory-heading #total{font-size:11px}
+ #hud{gap:6px;max-height:67dvh;overflow-y:auto}
+ #status{min-height:32px}
+ .nautilus-confirm{font-size:23px;padding:10px 19px}
+}
