@@ -1,3 +1,4 @@
+import {startTutorial,stopTutorial,tutorialRunning} from './onboarding-tutorial.js?v=ui-redesign-2';
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import './assets/dorian/capture-effect.js?v=mobile-1';
@@ -39,7 +40,9 @@ const demoEnabled=params.get('demo')==='1'||params.get('debug')==='perf';
 function stage(name){
  document.body.dataset.stage=name;
  $('intro').hidden=name!=='welcome';$('story').hidden=name!=='story';
+ $('guide').hidden=name!=='guide';$('instructions').hidden=name!=='instructions';
  $('game-header').hidden=name!=='game';$('hud').hidden=name!=='game';
+ if(name==='instructions')startTutorial($('catch-tutorial'));else stopTutorial();
 }
 function cameraError(e){
  if(e?.name==='NotAllowedError'||e?.name==='PermissionDeniedError')return 'Přístup ke kameře nebyl povolen. Povolte jej v nastavení prohlížeče a zkuste to znovu.';
@@ -81,7 +84,7 @@ const storageKey=id=>CHARACTER[id].key+(mode==='demo'?':demo':'');
 function readState(){caughtStorageProblem=false;for(const id of Object.keys(CHARACTER)){try{const raw=JSON.parse(localStorage.getItem(storageKey(id)));state[id]={caught:!!(raw?.caught||raw?.returned),returned:!!raw?.returned}}catch{state[id]=blank();caughtStorageProblem=true}}}
 function saveState(id){try{localStorage.setItem(storageKey(id),JSON.stringify(state[id]))}catch{caughtStorageProblem=true}renderUI()}
 if(new URLSearchParams(location.search).get('debug')==='perf'){
- const debug=()=>({stage:document.body.dataset.stage,mode,current,busy,ready,phase:animationPhase,character:animationCharacter,ms:animationMs,quality:quality?.level,fps:quality?.fps,renderPixelRatio:renderer?.getPixelRatio(),trackerPhase:trackingGate?.phase||'none',trackerRunning:!!ar?.controller?.processingVideo,cameraPlaying:!!cameraVideo&&!cameraVideo.paused&&cameraVideo.readyState>=2,triangles:renderer?.info.render.triangles,
+ const debug=()=>({stage:document.body.dataset.stage,tutorialRunning:tutorialRunning(),mode,current,busy,ready,phase:animationPhase,character:animationCharacter,ms:animationMs,quality:quality?.level,fps:quality?.fps,renderPixelRatio:renderer?.getPixelRatio(),trackerPhase:trackingGate?.phase||'none',trackerRunning:!!ar?.controller?.processingVideo,cameraPlaying:!!cameraVideo&&!cameraVideo.paused&&cameraVideo.readyState>=2,triangles:renderer?.info.render.triangles,
  clueVisible:isHideout(current)&&!!anchors[current]?.group.visible&&!!restoredPlanes[current]?.visible,clueImage:isHideout(current)?restoredPlanes[current]?.material.map?.image?.src:null,
  saved:{...state.dorian},progress:Object.fromEntries(Object.entries(state).map(([id,s])=>[id,{...s}])),wolfCollared:models.wolf?.collar?.visible,error:errorMessage});
  window.nokDorianDebug=debug;window.nokGameDebug=debug;
@@ -106,6 +109,7 @@ function renderUI(){
  const caught=Object.values(state).filter(s=>s.caught).length,returned=Object.values(state).filter(s=>s.returned).length;
  $('total').textContent=caught+'/'+Object.keys(CHARACTER).length+' chyceno · '+returned+'/'+Object.keys(CHARACTER).length+' vráceno';for(const id of Object.keys(CHARACTER))renderCard(id);
  $('catch').hidden=!(ready&&isHideout(current)&&s&&!s.caught&&!busy&&models[id]?.mixer);
+ $('return').hidden=!(ready&&isBook(current)&&s?.caught&&!s.returned&&!busy&&models[id]?.returnGltf&&anchors[current]?.group.visible);
  $('catch').textContent=id==='wolf'?'Chytit vlka':id==='nautilus'?'Chytit Nautilus':id==='prince'?'Chytit Malého prince':'Chytit Doriana';
  $('reset').disabled=busy||!ready;$('exit').disabled=busy;
  for(const n of ['find','book','findWolf','wolfBook','findNautilus','nautilusBook','findPrince','princeBook','lose'])$(n).disabled=busy||!ready;
@@ -119,7 +123,7 @@ function renderUI(){
    if(s.returned)report(id==='wolf'?'Vlk už je zpět ve své knize.':id==='nautilus'?'Nautilus už je zpět ve své knize.':id==='prince'?'Malý princ už je zpět ve své knize.':'Dorian už je zpět ve svém obraze.');
    else if(s.caught)report('Postavu už máš. Najdi správnou obálku.');
    else report(id==='wolf'?'Vlčí stopy nalezeny! Chyť vlka do sbírky.':id==='nautilus'?'Nautilus nalezen! Chyť ponorku do sbírky.':id==='prince'?'Liška nalezena! Chyť Malého prince do sbírky.':'Dorian nalezen! Chyť ho do sbírky.');
-  }else if(isBook(current))report(s.returned?'Tato postava už je vrácena.':s.caught?'Správná kniha. Přidrž záběr…':id==='wolf'?'Nejprve najdi vlčí stopy a chyť vlka.':id==='nautilus'?'Nejprve najdi námořní mapu a chyť Nautilus.':id==='prince'?'Nejprve najdi lišku a chyť Malého prince.':'Nejprve najdi a chyť Doriana.');
+  }else if(isBook(current))report(s.returned?'Tato postava už je vrácena.':s.caught?'Správná kniha. Stiskni Vrátit.':id==='wolf'?'Nejprve najdi vlčí stopy a chyť vlka.':id==='nautilus'?'Nejprve najdi námořní mapu a chyť Nautilus.':id==='prince'?'Nejprve najdi lišku a chyť Malého prince.':'Nejprve najdi a chyť Doriana.');
  }else if(Object.values(state).some(s=>s.caught&&!s.returned))report('Najdi správnou obálku podle své sbírky, nebo hledej další postavu.');
  else report('Namiř kameru na Dorianův obraz, vlčí stopy, námořní mapu nebo obrázek lišky.');
 }
@@ -223,7 +227,6 @@ function attachModel(){
 }
 function markTarget(i){
  if(disposed||busy)return;current=i;errorMessage='';attachModel();restoreClues();renderUI();
- const id=targetCharacter(i);if(ready&&isBook(i)&&id&&state[id].caught&&!state[id].returned)void returnToBook(id);
 }
 function loadImage(url){return new Promise((resolve,reject)=>{const img=new Image();img.onload=()=>resolve(img);img.onerror=()=>reject(Error('Nelze načíst obrázek '+url));img.src=url})}
 async function loadAssets(){
@@ -298,7 +301,7 @@ async function startCamera(){
  await ar.start();
  trackingGate=new TrackingGate(ar.controller,ar.video);renderer.domElement.style.zIndex='1';ar.video.style.zIndex='0';
  if(ar.cssRenderer?.domElement)ar.cssRenderer.domElement.style.pointerEvents='none';
- ready=true;tick(performance.now());renderUI();const id=targetCharacter(current);if(id&&isBook(current)&&state[id].caught&&!state[id].returned)void returnToBook(id);
+ ready=true;tick(performance.now());renderUI();
 }
 let simulateToken=0;
 async function simulate(i){
@@ -339,20 +342,23 @@ function stop(){
  releaseCamera();
  wolfAudio?.pause();renderer?.dispose();scene?.traverse(o=>{if(o.isMesh){o.geometry?.dispose();const ms=Array.isArray(o.material)?o.material:[o.material];ms.forEach(m=>m?.dispose())}});
  view.replaceChildren();view.classList.remove('wolf-book-scene','nautilus-book-scene','prince-book-scene','prince-catching');ar=null;renderer=null;scene=null;camera=null;models={};anchors=[];restoredPlanes={};photo=null;plate=null;mode=null;busy=false;current=null;
- document.body.classList.remove('animating');stage('welcome');$('start').disabled=false;$('demo').disabled=false;$('story-next').disabled=false;
+ document.body.classList.remove('animating');stage('welcome');$('start').disabled=false;$('demo').disabled=false;$('story-next').disabled=false;$('guide-next').disabled=false;$('tutorial-start').disabled=false;
 }
 async function start(which){
  if(startingGame||requestingCamera||mode)return;
- if(which==='camera'&&document.body.dataset.stage!=='story')return;
+ if(which==='camera'&&document.body.dataset.stage!=='instructions')return;
  if(which==='demo'&&(!demoEnabled||document.body.dataset.stage!=='welcome'))return;
- startingGame=true;$('start').disabled=true;$('demo').disabled=true;$('story-next').disabled=true;introError('');
+ startingGame=true;$('start').disabled=true;$('demo').disabled=true;$('story-next').disabled=true;$('guide-next').disabled=true;$('tutorial-start').disabled=true;introError('');
  try{await(which==='camera'?startCamera():startDemo())}
  catch(e){console.error(e);stop();introError(which==='camera'?cameraError(e):'Nepodařilo se spustit simulaci. '+(e?.message||'Zkus jiný prohlížeč.'))}
  finally{startingGame=false}
 }
-$('start').onclick=requestCamera;$('story-next').onclick=()=>start('camera');$('demo').onclick=()=>start('demo');
+$('start').onclick=requestCamera;
+$('story-next').onclick=()=>{if(document.body.dataset.stage==='story')stage('guide')};
+$('guide-next').onclick=()=>{if(document.body.dataset.stage==='guide')stage('instructions')};
+$('tutorial-start').onclick=()=>start('camera');$('demo').onclick=()=>start('demo');
 $('find').onclick=()=>simulate(CHARACTER.dorian.hideouts[0]);$('book').onclick=()=>simulate(CHARACTER.dorian.book);$('findWolf').onclick=()=>simulate(CHARACTER.wolf.hideouts[0]);$('wolfBook').onclick=()=>simulate(CHARACTER.wolf.book);$('findNautilus').onclick=()=>simulate(CHARACTER.nautilus.hideouts[0]);$('nautilusBook').onclick=()=>simulate(CHARACTER.nautilus.book);$('findPrince').onclick=()=>simulate(CHARACTER.prince.hideouts[0]);$('princeBook').onclick=()=>simulate(CHARACTER.prince.book);$('lose').onclick=()=>simulate(null);
-$('catch').onclick=catchCharacter;$('exit').onclick=()=>{if(!busy)location.reload()};
+$('catch').onclick=catchCharacter;$('return').onclick=()=>{const id=targetCharacter(current);if(id)void returnToBook(id)};$('exit').onclick=()=>{if(!busy)location.reload()};
 $('reset').onclick=()=>{if(ready&&!busy&&confirm('Vymazat pokrok všech čtyř postav v této hře?')){state=blankAll();errorMessage='';for(const id of Object.keys(CHARACTER))saveState(id);restoreClues();attachModel();renderUI()}};
 $('demo').hidden=!demoEnabled;
 $('start').disabled=false;$('demo').disabled=false;

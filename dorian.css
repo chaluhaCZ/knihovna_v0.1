@@ -128,3 +128,51 @@ button:focus-visible,a:focus-visible{outline:3px solid #fff;outline-offset:3px}
 .inventory-card.book-clue .inventory-copy>span[id$="inventory-label"],.inventory-card.book-clue .inventory-copy>span[id$="book-clue-title"]{color:#fff}
 .cinematic-confirm,.wolf-catch-clue{background:var(--brand);color:#fff;border-color:#ffffff66}
 .wolf-catch-clue strong{color:#fff}
+
+/* Approved onboarding screens 3 and 4: full-screen guide and short tutorial.
+   No live recognizer or heavy animation runs underneath either screen. */
+.onboarding-screen{position:fixed;inset:0;z-index:5;display:flex;justify-content:center;align-items:flex-start;overflow-y:auto;overscroll-behavior:contain;background:var(--brand);color:#fff;padding:max(24px,env(safe-area-inset-top)) max(17px,env(safe-area-inset-right)) max(19px,env(safe-area-inset-bottom)) max(17px,env(safe-area-inset-left))}
+.onboarding-layout{width:100%;max-width:500px;min-width:0;height:100%;max-height:850px;display:flex;flex-direction:column;gap:15px;margin:auto}
+.guide-layout{min-height:440px;gap:18px}
+#guide-title{margin:0;color:#fff;font-size:21px;font-weight:650;line-height:1.28;letter-spacing:-.3px}
+.guide-targets{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:11px;flex:1;min-height:260px}
+.guide-target{margin:0;background:#ffffff15;border:1px solid #ffffff3b;border-radius:14px;padding:8px;display:flex;flex-direction:column;min-width:0;min-height:0;gap:8px;align-items:center}
+.guide-image{position:relative;display:flex;align-items:center;justify-content:center;flex:1;min-height:0;width:100%;border-radius:8px;overflow:hidden;background:#065d7d45}
+.guide-image img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block}
+.guide-name{font-weight:650;font-size:14px;line-height:1.2;color:#fff;text-align:center;padding:0 1px 3px}
+.onboarding-action{width:100%;min-height:57px;flex-shrink:0;padding:13px 15px;display:flex;gap:10px;align-items:center;justify-content:space-between;border:0;border-radius:13px;background:#fff;color:var(--brand);font-size:16px;font-weight:650;line-height:1.3;text-align:center;box-shadow:0 4px 15px #00506b26}
+.onboarding-action svg{width:20px;height:20px;flex-shrink:0}
+.instructions-layout{min-height:475px}
+#instructions .instruction-text{font-size:16px;line-height:1.52;font-weight:500;letter-spacing:.005em;text-align:justify;text-align-last:left;text-justify:inter-word;background:#076687;border-radius:13px;padding:13px 12px;flex-shrink:0}
+#instructions .instruction-text,#instructions .instruction-text *{color:#fff!important;-webkit-text-fill-color:#fff!important;-webkit-hyphens:none;hyphens:none;word-break:normal;overflow-wrap:normal}
+#instructions .instruction-text p{margin:0}
+#instructions .parenthetical{font-size:13px;line-height:1.45;font-weight:400}
+#instructions strong{font-weight:680}
+.catch-tutorial{margin:0;flex:1;min-height:190px;display:flex;flex-direction:column;padding:10px 10px 12px;background:#ffffff16;border:1px solid #ffffff3b;border-radius:17px;gap:8px}
+.tutorial-visual{position:relative;flex:1;min-height:0;overflow:hidden;background:#174652;border-radius:11px;isolation:isolate}
+.tutorial-frame{position:absolute;inset:0;opacity:0;transform:scale(1.02);transition:opacity .28s ease,transform .35s ease;pointer-events:none}
+.tutorial-frame.active{opacity:1;transform:scale(1)}
+.tutorial-frame img{position:absolute;inset:0;height:100%;width:100%;object-fit:contain;display:block}
+.sample-flash{position:absolute;inset:0;pointer-events:none;opacity:0;background:radial-gradient(circle,#fff 0%,#ffe4a5b0 22%,#fff0 72%);z-index:1}
+.tutorial-visual.magical .sample-flash{animation:nokFictionMagic .75s ease-out both}
+@keyframes nokFictionMagic{0%{opacity:0;transform:scale(.3)}35%{opacity:.9;transform:scale(1.05)}100%{opacity:0;transform:scale(1.5)}}
+.scanframe{position:absolute;inset:12% 17%;border-radius:5px;opacity:0;transition:opacity .18s;pointer-events:none}
+.tutorial-visual.scanning .scanframe{opacity:1}
+.scanframe span{position:absolute;width:18px;height:18px;border:3px solid #fff;filter:drop-shadow(0 1px 3px #0005)}
+.scanframe .tl{top:0;left:0;border-bottom:0;border-right:0;border-radius:5px 0 0 0}
+.scanframe .tr{top:0;right:0;border-bottom:0;border-left:0;border-radius:0 5px 0 0}
+.scanframe .bl{bottom:0;left:0;border-top:0;border-right:0;border-radius:0 0 0 5px}
+.scanframe .br{bottom:0;right:0;border-top:0;border-left:0;border-radius:0 0 5px 0}
+.scan-beam{position:absolute;left:8px;right:8px;top:10%;height:2px;background:#fff;opacity:.85;box-shadow:0 0 9px #bdfaff;animation:nokScanLine 1.8s ease-in-out infinite alternate}
+@keyframes nokScanLine{from{top:10%;opacity:.5}to{top:90%;opacity:.9}}
+.sample-action{position:absolute;bottom:9px;left:50%;transform:translateX(-50%);white-space:nowrap;min-width:105px;background:var(--brand);color:#fff;border:1px solid #ffffff85;font-size:12px;line-height:1.2;font-weight:650;text-align:center;border-radius:8px;padding:8px 14px;box-shadow:0 3px 14px #0005;z-index:2}
+.sample-action.tap:after{content:"";position:absolute;right:7px;top:50%;margin-top:-10px;width:20px;height:20px;border:2px solid #fff;border-radius:50%;animation:nokTipTap .95s ease-out infinite}
+@keyframes nokTipTap{0%{transform:scale(.55);opacity:.95}100%{transform:scale(1.6);opacity:0}}
+.tutorial-caption{min-height:35px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:7px}
+.step-label{font-size:14px;line-height:1.2;font-weight:650;text-align:center;color:#fff}
+.step-progress{display:flex;gap:4px;width:100%;max-width:170px}
+.step-progress span{height:3px;flex:1;border-radius:5px;background:#ffffff49;transition:background .2s}
+.step-progress span.active{background:#fff}
+.tutorial-start{border:1.5px solid #fff;background:#075e80;color:#fff}
+@media(max-width:365px){.onboarding-screen{padding:max(18px,env(safe-area-inset-top)) max(13px,env(safe-area-inset-right)) max(15px,env(safe-area-inset-bottom)) max(13px,env(safe-area-inset-left))}.onboarding-layout{gap:12px}#guide-title{font-size:19px}.guide-targets{gap:9px}.guide-target{padding:6px;gap:6px}.onboarding-action{font-size:15px}#instructions .instruction-text{font-size:15.5px;line-height:1.48;padding:10px 11px}#instructions .parenthetical{font-size:12.5px}.catch-tutorial{padding:8px;gap:6px}}
+@media(prefers-reduced-motion:reduce){.tutorial-frame,.scanframe{transition:none;transform:none}.scan-beam,.sample-action.tap:after,.tutorial-visual.magical .sample-flash{animation:none}}

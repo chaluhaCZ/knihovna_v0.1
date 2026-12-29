@@ -5,9 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#097fa6">
   <title>NOK 2027 · Ztracené příběhy</title>
-  <link rel="stylesheet" href="dorian.css?v=ui-redesign-1">
+  <link rel="stylesheet" href="dorian.css?v=ui-redesign-2">
   <script type="importmap">{"imports":{"three":"./vendor/three/three.module.min.js","three/addons/":"./vendor/three/addons/"}}</script>
-  <script type="module" src="dorian.js?v=ui-redesign-1"></script>
+  <script type="module" src="dorian.js?v=ui-redesign-2"></script>
 </head>
 <body data-stage="welcome">
   <div id="view" aria-label="Záběr kamery nebo simulace"></div>
@@ -37,10 +37,46 @@
       <button id="story-next" class="story-action"><span>Které postavy hledáme dnes?</span><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14m-7-7 7 7-7 7"/></svg></button>
     </div>
   </section>
+  <section id="guide" class="onboarding-screen" hidden aria-labelledby="guide-title">
+    <div class="guide-layout onboarding-layout">
+      <h2 id="guide-title">Hledáme čtyři postavy, které najdete na následujících místech.</h2>
+      <ul class="guide-targets">
+        <li class="guide-target"><div class="guide-image"><img src="assets/dorian/empty-portrait.jpg" alt="Prázdný obraz – místo, kde najdete Doriana Graye"></div><span class="guide-name">Dorian Gray</span></li>
+        <li class="guide-target"><div class="guide-image"><img src="assets/wolf/wolf-tracks.jpg" alt="Vlčí stopy – místo, kde najdete Bílého tesáka"></div><span class="guide-name">Bílý tesák</span></li>
+        <li class="guide-target"><div class="guide-image"><img src="assets/nautilus/nautilus-marker.jpg" alt="Námořní mapa – místo, kde najdete Nautilus"></div><span class="guide-name">Nautilus</span></li>
+        <li class="guide-target"><div class="guide-image"><img src="assets/prince/fox-marker.jpg" alt="Obrázek lišky – místo, kde najdete Malého prince"></div><span class="guide-name">Malý princ</span></li>
+      </ul>
+      <button id="guide-next" class="onboarding-action"><span>Jak postavy chytit?</span><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14m-7-7 7 7-7 7"/></svg></button>
+    </div>
+  </section>
+  <section id="instructions" class="onboarding-screen" hidden aria-label="Jak postavy chytit">
+    <div class="instructions-layout onboarding-layout">
+      <section class="instruction-text" lang="cs" aria-label="Návod">
+        <p>Nechte telefon otevřený a namiřte ho na místo, kde se postava schovává <span class="parenthetical">(možná budete muset chvíli hledat vhodný úhel nebo vzdálenost)</span> a pak dejte <strong>chytit</strong>. Až bude postava chycena, najděte její knihu a opět na ni namiřte mobil a dejte <strong>vrátit</strong>.</p>
+      </section>
+      <figure id="catch-tutorial" class="catch-tutorial" aria-label="Krátká opakovaná ukázka na smyšleném příběhu: namiřte kameru na obrázek, chyťte dráčka, najděte správnou knihu, naskenujte obálku a vraťte postavu do knihy.">
+        <div class="tutorial-visual scanning" aria-hidden="true">
+          <div class="tutorial-frame active" data-frame="marker"><img src="assets/tutorial/marker.jpg" alt=""></div>
+          <div class="tutorial-frame" data-frame="dragon"><img src="assets/tutorial/dragon.jpg" alt=""></div>
+          <div class="tutorial-frame" data-frame="book"><img src="assets/tutorial/book.jpg" alt=""></div>
+          <div class="tutorial-frame" data-frame="open"><img src="assets/tutorial/open.jpg" alt=""></div>
+          <div class="sample-flash"></div>
+          <div class="scanframe"><span class="tl"></span><span class="tr"></span><span class="bl"></span><span class="br"></span><div class="scan-beam"></div></div>
+          <div class="sample-action" hidden></div>
+        </div>
+        <figcaption class="tutorial-caption">
+          <span class="step-label">Namiřte telefon na místo</span>
+          <div class="step-progress" aria-hidden="true"><span class="active"></span><span></span><span></span><span></span><span></span></div>
+        </figcaption>
+      </figure>
+      <button id="tutorial-start" class="onboarding-action tutorial-start"><span>Začít hledat</span><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14m-7-7 7 7-7 7"/></svg></button>
+    </div>
+  </section>
   <aside id="hud" hidden>
     <div class="statusline"><span id="mode"></span><button id="exit" class="small">Ukončit</button></div>
     <p id="status" role="status" aria-live="polite"></p>
     <button id="catch" hidden>Chytit postavu</button>
+    <button id="return" hidden>Vrátit</button>
     <div id="simulate" hidden>
       <button id="find" class="small">Najít Doriana</button><button id="book" class="small">Dorianova kniha</button>
       <button id="findWolf" class="small">Najít vlka</button><button id="wolfBook" class="small">Vlčí kniha</button>
