@@ -18,7 +18,7 @@ Desktop: run `python3 -m http.server 8000` from the repository root and visit ht
 
 ## Recognition
 
-The combined assets/targets.mind has nine targets: original Dorian hideout (0), Dorian book (1), empty Dorian portrait (2), wolf tracks (3), Bílý tesák cover (4), nautical-map hideout (5), Dvacet tisíc mil pod mořem cover (6), the fox image (7), and exact supplied Malý princ cover (8). All seven pre-existing compiled target entries were retained unchanged when the two new entries were appended. compile-local.html is a developer helper for recompiling all nine images in order. The markers are specific printable images, not generic character or icon recognition. Print the supplied targets as shown and scan the matching book editions.
+The combined assets/targets.mind has eight targets: empty Dorian portrait (0), Dorian book (1), wolf tracks (2), Bílý tesák cover (3), nautical-map hideout (4), Dvacet tisíc mil pod mořem cover (5), the fox image (6), and exact supplied Malý princ cover (7). The legacy Dorian scanning image has been removed; only the approved empty portrait is an active Dorian hunting target. All eight retained compiled entries are unchanged apart from their order. compile-local.html recompiles exactly these eight images in order. The markers are specific printable images, not generic character or icon recognition. Print the supplied targets as shown and scan the matching book editions. All character progress keys remain unchanged.
 
 ## Models and effects
 
