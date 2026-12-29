@@ -34,14 +34,14 @@ let state=blankAll(),models={},restoredPlanes={},anchors=[];
 let mode=null,current=null,busy=false,ready=false,ar=null,renderer=null,camera=null,scene=null;
 let photo=null,plate=null,animFrame=0,lastTime=0,disposed=false,caughtStorageProblem=false,errorMessage='';
 let trackingGate=null,quality=null,sceneDrawn=true,animationPhase='scan',animationMs=0,animationCharacter=null,wolfAudio=null;
-let cameraStream=null,cameraVideo=null,requestingCamera=false,startingGame=false;
+let cameraStream=null,cameraVideo=null,requestingCamera=false,startingGame=false,clueCharacter=null;
 const params=new URLSearchParams(location.search);
 const demoEnabled=params.get('demo')==='1'||params.get('debug')==='perf';
 function stage(name){
  document.body.dataset.stage=name;
  $('intro').hidden=name!=='welcome';$('story').hidden=name!=='story';
  $('guide').hidden=name!=='guide';$('instructions').hidden=name!=='instructions';
- $('game-header').hidden=name!=='game';$('hud').hidden=name!=='game';
+ if(name!=='game')closeClue(false);$('hud').hidden=name!=='game';
  if(name==='instructions')startTutorial($('catch-tutorial'));else stopTutorial();
 }
 function cameraError(e){
@@ -84,7 +84,7 @@ const storageKey=id=>CHARACTER[id].key+(mode==='demo'?':demo':'');
 function readState(){caughtStorageProblem=false;for(const id of Object.keys(CHARACTER)){try{const raw=JSON.parse(localStorage.getItem(storageKey(id)));state[id]={caught:!!(raw?.caught||raw?.returned),returned:!!raw?.returned}}catch{state[id]=blank();caughtStorageProblem=true}}}
 function saveState(id){try{localStorage.setItem(storageKey(id),JSON.stringify(state[id]))}catch{caughtStorageProblem=true}renderUI()}
 if(new URLSearchParams(location.search).get('debug')==='perf'){
- const debug=()=>({stage:document.body.dataset.stage,tutorialRunning:tutorialRunning(),mode,current,busy,ready,phase:animationPhase,character:animationCharacter,ms:animationMs,quality:quality?.level,fps:quality?.fps,renderPixelRatio:renderer?.getPixelRatio(),trackerPhase:trackingGate?.phase||'none',trackerRunning:!!ar?.controller?.processingVideo,cameraPlaying:!!cameraVideo&&!cameraVideo.paused&&cameraVideo.readyState>=2,triangles:renderer?.info.render.triangles,
+ const debug=()=>({stage:document.body.dataset.stage,tutorialRunning:tutorialRunning(),clueCharacter,mode,current,busy,ready,phase:animationPhase,character:animationCharacter,ms:animationMs,quality:quality?.level,fps:quality?.fps,renderPixelRatio:renderer?.getPixelRatio(),trackerPhase:trackingGate?.phase||'none',trackerRunning:!!ar?.controller?.processingVideo,cameraPlaying:!!cameraVideo&&!cameraVideo.paused&&cameraVideo.readyState>=2,triangles:renderer?.info.render.triangles,
  clueVisible:isHideout(current)&&!!anchors[current]?.group.visible&&!!restoredPlanes[current]?.visible,clueImage:isHideout(current)?restoredPlanes[current]?.material.map?.image?.src:null,
  saved:{...state.dorian},progress:Object.fromEntries(Object.entries(state).map(([id,s])=>[id,{...s}])),wolfCollared:models.wolf?.collar?.visible,error:errorMessage});
  window.nokDorianDebug=debug;window.nokGameDebug=debug;
@@ -93,15 +93,40 @@ function pauseTracking(){if(mode==='camera')trackingGate?.pause()}
 async function resumeTracking(){
  if(mode!=='camera'||!trackingGate)return;
  try{await trackingGate.resume(()=>{for(const a of anchors){a.visible=false;a.group.visible=false}current=null})}
- catch(e){console.error(e);errorMessage='Sledování se nepodařilo obnovit. Spusť kameru znovu.'}
+ catch(e){console.error(e);errorMessage='Sledování se nepodařilo obnovit. Znovu načti stránku.'}
 }
-function report(text){$('status').textContent=text}
+// Keep status available to assistive technology without taking up camera space.
+function report(text){
+ $('status').textContent=text;
+ $('game-error').hidden=!errorMessage;
+ if(errorMessage)$('game-error').textContent=errorMessage;
+}
+function showClue(id){
+ if(document.body.dataset.stage!=='game'||busy||!CHARACTER[id])return;
+ const cfg=CHARACTER[id],s=state[id];
+ clueCharacter=id;
+ $('clue-title').textContent=s.returned?'Vráceno do knihy':s.caught?'Kterou knihu hledat?':'Kde postavu hledat?';
+ $('clue-name').textContent=cfg.name;
+ const img=$('clue-image');
+ img.src=s.caught?cfg.cover:cfg.hideout;
+ img.alt=s.caught?'Obálka knihy: '+cfg.title:'Obrázek ke skenování: '+cfg.name;
+ $('hud').inert=true;$('character-clue').hidden=false;$('clue-close').focus({preventScroll:true});
+}
+function closeClue(restoreFocus=true){
+ const id=clueCharacter;clueCharacter=null;
+ $('character-clue').hidden=true;$('hud').inert=false;
+ if(restoreFocus&&id&&document.body.dataset.stage==='game')$('card-'+id).focus({preventScroll:true});
+}
+// There is no top toolbar. Respect the phone's top safe area when framing models.
+const gameTop=()=>parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--game-safe-top'))||0;
 function renderCard(id){
  const cfg=CHARACTER[id],s=state[id],prefix=id==='dorian'?'':id+'-',card=$('card-'+id),image=$(prefix+'collection-image'),needs=s.caught&&!s.returned;
  const path=s.caught?cfg.cover:cfg.hideout;
  if(image.getAttribute('src')!==path)image.src=path;image.alt=s.caught?'Obálka knihy '+cfg.title:'';
- $(prefix+'collection').textContent=s.returned?'Vráceno do knihy':s.caught?'Chyceno':'Nenalezeno';
- $(prefix+'inventory-label').hidden=!needs;$(prefix+'book-clue-title').hidden=!needs;
+ const status=s.returned?'Vráceno do knihy':s.caught?'Chyceno · Najdi knihu':'Nenalezeno';
+ $(prefix+'collection').textContent=status;
+ card.setAttribute('aria-label',cfg.name+', '+status+', zobrazit obrázek');
+ card.disabled=busy;
  card.classList.toggle('book-clue',needs);card.classList.toggle('active',targetCharacter(current)===id);
 }
 function renderUI(){
@@ -111,7 +136,7 @@ function renderUI(){
  $('catch').hidden=!(ready&&isHideout(current)&&s&&!s.caught&&!busy&&models[id]?.mixer);
  $('return').hidden=!(ready&&isBook(current)&&s?.caught&&!s.returned&&!busy&&models[id]?.returnGltf&&anchors[current]?.group.visible);
  $('catch').textContent=id==='wolf'?'Chytit vlka':id==='nautilus'?'Chytit Nautilus':id==='prince'?'Chytit Malého prince':'Chytit Doriana';
- $('reset').disabled=busy||!ready;$('exit').disabled=busy;
+ $('reset').disabled=busy||!ready||caught===0;
  for(const n of ['find','book','findWolf','wolfBook','findNautilus','nautilusBook','findPrince','princeBook','lose'])$(n).disabled=busy||!ready;
  document.body.classList.toggle('animating',busy);
  if(caughtStorageProblem){$('warning').hidden=false;$('warning').textContent='Prohlížeč nepovolil ukládání; pokrok nemusí přežít zavření stránky.'}
@@ -136,11 +161,11 @@ function restoreClues(){for(const [i,p] of Object.entries(restoredPlanes)){
   const ratio=CHARACTER[id].coverRatio,fit=Math.min(1,HIDEOUT_RATIOS[index]/ratio);
   p.scale.setScalar(fit);p.position.y=0;
   if(mode==='demo'&&current===index&&s.caught){
-   const headerBottom=document.querySelector('header').getBoundingClientRect().bottom+6;
+   const screenTop=gameTop()+6;
    const hudTop=$('hud').getBoundingClientRect().top-6;
    const h=2*4.78*Math.tan(THREE.MathUtils.degToRad(camera.fov/2))/anchors[index].group.scale.x;
-   const center=(headerBottom+Math.max(headerBottom+48,hudTop))/2;
-   p.scale.setScalar(Math.min(fit,Math.max(48,hudTop-headerBottom)*h/view.clientHeight/ratio));
+   const center=(screenTop+Math.max(screenTop+48,hudTop))/2;
+   p.scale.setScalar(Math.min(fit,Math.max(48,hudTop-screenTop)*h/view.clientHeight/ratio));
    p.position.y=(.5-center/view.clientHeight)*h;
   }
  }
@@ -168,9 +193,9 @@ function attachModel(){
   // the calibrated, marker-relative pose used by the real camera.
   let lift=.09;
   if(mode==='demo'){
-   const headerBottom=document.querySelector('header').getBoundingClientRect().bottom;
+   const screenTop=gameTop();
    const hudTop=$('hud').getBoundingClientRect().top-($('catch').hidden?48:0);
-   const screenY=(headerBottom+Math.max(headerBottom+72,hudTop))/2;
+   const screenY=(screenTop+Math.max(screenTop+72,hudTop))/2;
    lift=Math.max(lift,(.5-screenY/view.clientHeight)*2*distance*vTan);
   }
   m.holder.position.set(0,lift,.075);m.holder.scale.setScalar(Math.max(.02,scale));
@@ -185,9 +210,9 @@ function attachModel(){
   // the HUD, in both camera AND demo mode. This avoids hiding half the pair
   // behind the inventory on short phones and accounts for close/off-axis scans.
   const projected=parent.getWorldPosition(new THREE.Vector3()).project(camera),anchorY=(1-projected.y)*view.clientHeight/2,anchorX=(1+projected.x)*view.clientWidth/2;
-  const headerBottom=document.querySelector('header').getBoundingClientRect().bottom+8,
+  const screenTop=gameTop()+8,
     hudTop=$('hud').getBoundingClientRect().top-($('catch').hidden?54:0)-8;
-  const top=Math.max(0,headerBottom),bottom=Math.max(top+82,hudTop);
+  const top=Math.max(0,screenTop),bottom=Math.max(top+82,hudTop);
   const screenY=(top+bottom)/2+7,lift=(anchorY-screenY)*2*d*vTan/view.clientHeight,limit=(bottom-top)*2*d*vTan/view.clientHeight;
   const scale=Math.max(.025,Math.min(.48,d*.30,2*d*hTan/2.65,limit/2.70));
   const halfWidth=scale*1.36*view.clientWidth/(2*d*hTan),safeX=Math.min(view.clientWidth-halfWidth-8,Math.max(halfWidth+8,anchorX));
@@ -271,7 +296,7 @@ function resizeDemo(){
  for(const i of Object.keys(HIDEOUT_RATIOS).map(Number)){const a=anchors[i]?.group;if(!a)continue;const s=dims(HIDEOUT_RATIOS[i]);a.scale.setScalar(s);a.position.set(0,0,0)}
  const bw=Math.min(w,h*864/1536);for(const [id,f] of [['dorian',.70],['wolf',.90],['nautilus',.94],['prince',.96]]){const cfg=CHARACTER[id],book=anchors[cfg.book]?.group;if(book){book.scale.setScalar(id==='nautilus'||id==='prince'?dims(cfg.coverRatio)*.96:bw*f);book.position.set(0,id==='dorian'?.01:id==='wolf'?-.035:0,0)}}
 }
-function showHUD(){stage('game');$('simulate').hidden=mode!=='demo';$('mode').textContent=mode==='demo'?'Simulace · bez kamery':'Živá kamera · obrázkové AR';report('Načítám postavy a animace…');renderUI()}
+function showHUD(){stage('game');$('simulate').hidden=mode!=='demo';report('Načítám postavy a animace…');renderUI()}
 function readyMode(m){mode=m;disposed=false;ready=false;readState();$('warning').hidden=true;current=null;busy=false;lastTime=0;errorMessage='';trackingGate=null;animationPhase='scan';animationMs=0;animationCharacter=null;showHUD()}
 async function startDemo(){
  readyMode('demo');scene=new THREE.Scene();camera=new THREE.PerspectiveCamera(36,1,.035,50);camera.position.set(0,0,4.78);camera.lookAt(0,0,0);
@@ -305,14 +330,14 @@ async function startCamera(){
 }
 let simulateToken=0;
 async function simulate(i){
- if(mode!=='demo'||busy||!ready)return;const token=++simulateToken;anchors.forEach((a,j)=>{a.visible=a.group.visible=i===j});
+ if(mode!=='demo'||busy||!ready||clueCharacter)return;const token=++simulateToken;anchors.forEach((a,j)=>{a.visible=a.group.visible=i===j});
  view.classList.toggle('wolf-book-scene',i===CHARACTER.wolf.book);view.classList.toggle('nautilus-book-scene',i===CHARACTER.nautilus.book);view.classList.toggle('prince-book-scene',i===CHARACTER.prince.book);
  if(i===null){photo.hidden=true;plate.hidden=true;markTarget(null);return}
  photo.hidden=false;photo.style.opacity='1';plate.hidden=i!==CHARACTER.dorian.book;photo.src=TARGET_PHOTO[i];
- try{await photo.decode();if(token===simulateToken&&!busy)markTarget(i)}catch{if(token===simulateToken)report('Nelze načíst referenční obrázek.')}
+ try{await photo.decode();if(token===simulateToken&&!busy)markTarget(i)}catch{if(token===simulateToken){errorMessage='Nelze načíst referenční obrázek.';report(errorMessage)}}
 }
 async function catchCharacter(){
- const id=targetCharacter(current),m=models[id];if(!ready||busy||!isHideout(current)||!id||state[id].caught||!m?.mixer)return;
+ const id=targetCharacter(current),m=models[id];if(!ready||busy||clueCharacter||!isHideout(current)||!id||state[id].caught||!m?.mixer)return;
  const which=current,restorePlane=restoredPlanes[which];
  busy=true;errorMessage='';animationPhase='catch';animationCharacter=id;animationMs=0;report(id==='wolf'?'Chytám vlka…':id==='nautilus'?'Chytám Nautilus…':id==='prince'?'Chytám Malého prince…':'Chytám Doriana…');renderUI();view.classList.toggle('prince-catching',id==='prince');pauseTracking();m.hunting=false;
  const onCollected=()=>{state[id].caught=true;saveState(id)},onFrame=ms=>{animationMs=ms};
@@ -325,7 +350,7 @@ async function catchCharacter(){
  finally{view.classList.remove('prince-catching');m.holder.visible=false;restoreClues();await resumeTracking();busy=false;animationPhase='scan';if(!state[id].caught)attachModel();renderUI()}
 }
 async function returnToBook(id){
- const cfg=CHARACTER[id],m=models[id];if(!ready||busy||current!==cfg.book||!state[id].caught||state[id].returned||!m?.returnGltf||!anchors[cfg.book]?.group.visible)return;
+ const cfg=CHARACTER[id],m=models[id];if(!ready||busy||clueCharacter||current!==cfg.book||!state[id].caught||state[id].returned||!m?.returnGltf||!anchors[cfg.book]?.group.visible)return;
  busy=true;errorMessage='';animationPhase='return';animationCharacter=id;animationMs=0;report(id==='wolf'?'Vlk se vrací do knihy…':id==='nautilus'?'Nautilus se vrací do knihy…':id==='prince'?'Malý princ se vrací na svou planetku…':'Dorian se vrací do obrazu…');renderUI();pauseTracking();hideModels();
  const onReturned=()=>{state[id].returned=true;saveState(id)},onFrame=ms=>{animationMs=ms;if(mode==='demo'){const t=ms/1000;photo.style.opacity=String(1-ease((t-.05)/.33)*(1-ease((t-6.28)/.42)))}};
  try{
@@ -358,7 +383,13 @@ $('story-next').onclick=()=>{if(document.body.dataset.stage==='story')stage('gui
 $('guide-next').onclick=()=>{if(document.body.dataset.stage==='guide')stage('instructions')};
 $('tutorial-start').onclick=()=>start('camera');$('demo').onclick=()=>start('demo');
 $('find').onclick=()=>simulate(CHARACTER.dorian.hideouts[0]);$('book').onclick=()=>simulate(CHARACTER.dorian.book);$('findWolf').onclick=()=>simulate(CHARACTER.wolf.hideouts[0]);$('wolfBook').onclick=()=>simulate(CHARACTER.wolf.book);$('findNautilus').onclick=()=>simulate(CHARACTER.nautilus.hideouts[0]);$('nautilusBook').onclick=()=>simulate(CHARACTER.nautilus.book);$('findPrince').onclick=()=>simulate(CHARACTER.prince.hideouts[0]);$('princeBook').onclick=()=>simulate(CHARACTER.prince.book);$('lose').onclick=()=>simulate(null);
-$('catch').onclick=catchCharacter;$('return').onclick=()=>{const id=targetCharacter(current);if(id)void returnToBook(id)};$('exit').onclick=()=>{if(!busy)location.reload()};
-$('reset').onclick=()=>{if(ready&&!busy&&confirm('Vymazat pokrok všech čtyř postav v této hře?')){state=blankAll();errorMessage='';for(const id of Object.keys(CHARACTER))saveState(id);restoreClues();attachModel();renderUI()}};
+$('catch').onclick=catchCharacter;$('return').onclick=()=>{const id=targetCharacter(current);if(id)void returnToBook(id)};
+for(const id of Object.keys(CHARACTER))$('card-'+id).onclick=()=>showClue(id);
+$('clue-close').onclick=()=>closeClue();
+$('character-clue').addEventListener('keydown',e=>{
+ if(e.key==='Escape'){e.preventDefault();closeClue()}
+ else if(e.key==='Tab'){e.preventDefault();$('clue-close').focus()}
+});
+$('reset').onclick=()=>{if(ready&&!busy&&!clueCharacter&&confirm('Vymazat pokrok všech čtyř postav v této hře?')){state=blankAll();errorMessage='';for(const id of Object.keys(CHARACTER))saveState(id);restoreClues();attachModel();renderUI()}};
 $('demo').hidden=!demoEnabled;
 $('start').disabled=false;$('demo').disabled=false;

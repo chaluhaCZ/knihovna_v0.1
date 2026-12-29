@@ -5,13 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#097fa6">
   <title>NOK 2027 · Ztracené příběhy</title>
-  <link rel="stylesheet" href="dorian.css?v=ui-redesign-2">
+  <link rel="stylesheet" href="dorian.css?v=ui-redesign-3">
   <script type="importmap">{"imports":{"three":"./vendor/three/three.module.min.js","three/addons/":"./vendor/three/addons/"}}</script>
-  <script type="module" src="dorian.js?v=ui-redesign-2"></script>
+  <script type="module" src="dorian.js?v=ui-redesign-3"></script>
 </head>
 <body data-stage="welcome">
   <div id="view" aria-label="Záběr kamery nebo simulace"></div>
-  <header id="game-header" hidden><div><span class="eyebrow">NOK 2027</span><h1>Ztracené příběhy</h1></div><a href="dorian-targets.html?v=dorian-clean-1" class="link">Obrázky ke skenování ↗</a></header>
   <main id="intro" class="welcome-screen">
     <div class="welcome-content">
       <div class="camera-symbol" aria-hidden="true">
@@ -73,8 +72,8 @@
     </div>
   </section>
   <aside id="hud" hidden>
-    <div class="statusline"><span id="mode"></span><button id="exit" class="small">Ukončit</button></div>
-    <p id="status" role="status" aria-live="polite"></p>
+    <p id="status" class="visually-hidden" role="status" aria-live="polite"></p>
+    <p id="game-error" role="alert" hidden></p>
     <button id="catch" hidden>Chytit postavu</button>
     <button id="return" hidden>Vrátit</button>
     <div id="simulate" hidden>
@@ -85,28 +84,34 @@
       <button id="lose" class="small secondary">Ztratit obrázek</button>
     </div>
     <div id="inventory">
-      <div class="inventory-heading"><strong>Moje sbírka</strong><span id="total"></span><button id="reset" class="small secondary">Resetovat</button></div>
+      <div class="inventory-heading"><strong>Postavy</strong><span id="total"></span><button id="reset" class="small secondary">Resetovat</button></div>
       <div class="inventory-cards">
-        <div class="inventory-card" id="card-dorian">
+        <button type="button" class="inventory-card" id="card-dorian" aria-haspopup="dialog">
           <img id="collection-image" src="assets/dorian/empty-portrait.jpg" alt="">
-          <div class="inventory-copy"><strong>Dorian Gray</strong><span id="collection"></span><span id="inventory-label" hidden>Najdi tuto knihu</span><span id="book-clue-title" hidden>Obraz Doriana Graye</span></div>
-        </div>
-        <div class="inventory-card" id="card-wolf">
+          <span class="inventory-copy"><strong>Dorian Gray</strong><span id="collection"></span></span>
+        </button>
+        <button type="button" class="inventory-card" id="card-wolf" aria-haspopup="dialog">
           <img id="wolf-collection-image" src="assets/wolf/wolf-tracks.jpg" alt="">
-          <div class="inventory-copy"><strong>Bílý tesák</strong><span id="wolf-collection"></span><span id="wolf-inventory-label" hidden>Najdi tuto knihu</span><span id="wolf-book-clue-title" hidden>Bílý tesák</span></div>
-        </div>
-        <div class="inventory-card" id="card-nautilus">
+          <span class="inventory-copy"><strong>Bílý tesák</strong><span id="wolf-collection"></span></span>
+        </button>
+        <button type="button" class="inventory-card" id="card-nautilus" aria-haspopup="dialog">
           <img id="nautilus-collection-image" src="assets/nautilus/nautilus-marker.jpg" alt="">
-          <div class="inventory-copy"><strong>Nautilus</strong><span id="nautilus-collection"></span><span id="nautilus-inventory-label" hidden>Najdi tuto knihu</span><span id="nautilus-book-clue-title" hidden>Dvacet tisíc mil pod mořem</span></div>
-        </div>
-        <div class="inventory-card" id="card-prince">
+          <span class="inventory-copy"><strong>Nautilus</strong><span id="nautilus-collection"></span></span>
+        </button>
+        <button type="button" class="inventory-card" id="card-prince" aria-haspopup="dialog">
           <img id="prince-collection-image" src="assets/prince/fox-marker.jpg" alt="">
-          <div class="inventory-copy"><strong>Malý princ</strong><span id="prince-collection"></span><span id="prince-inventory-label" hidden>Najdi tuto knihu</span><span id="prince-book-clue-title" hidden>Malý princ</span></div>
-        </div>
+          <span class="inventory-copy"><strong>Malý princ</strong><span id="prince-collection"></span></span>
+        </button>
       </div>
     </div>
     <p id="warning" class="sub" hidden></p>
   </aside>
+  <section id="character-clue" hidden role="dialog" aria-modal="true" aria-labelledby="clue-title">
+    <h2 id="clue-title">Kde postavu hledat?</h2>
+    <p id="clue-name"></p>
+    <div class="clue-picture"><img id="clue-image" alt=""></div>
+    <button id="clue-close" type="button">Zpět</button>
+  </section>
   <noscript>Pro spuštění hry povol JavaScript.</noscript>
 </body>
 </html>
