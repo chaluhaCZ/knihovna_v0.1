@@ -54,3 +54,29 @@ body.animating header{opacity:0;pointer-events:none}body.animating #hud{opacity:
  #status{min-height:32px}
  .nautilus-confirm{font-size:23px;padding:10px 19px}
 }
+
+/* Four quests: the pair of portraits per inventory row keeps book clues readable
+   on small phones and leaves the upper part of the screen for the 3D hunt. */
+.intro-pictures{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+#intro .intro-pictures img{height:clamp(85px,15dvh,126px)}
+#hud{max-width:680px}
+.inventory-cards{grid-template-columns:repeat(4,minmax(0,1fr))}
+#simulate{grid-template-columns:repeat(4,minmax(0,1fr))}
+#simulate #lose{grid-column:span 4}
+#view.prince-book-scene{background:radial-gradient(ellipse at 50% 40%,#38524b,#1b3333 51%,#101e23 100%)}
+.prince-catch-clue{position:fixed;top:max(5%,env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:10001;text-align:center;display:grid;justify-items:center;gap:6px;max-width:46vw;opacity:0;pointer-events:none;color:#fff4d8;font:650 13px system-ui;text-shadow:0 2px 6px #13242e}
+.prince-catch-clue img{width:auto;height:clamp(72px,20dvh,150px);max-width:40vw;object-fit:contain;filter:drop-shadow(0 6px 15px #101c20a0);border-radius:4px}
+@media(min-width:650px){.prince-catch-clue{left:auto;right:5%;top:9%;transform:none}}
+@media(max-width:500px){
+ .inventory-cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+ .inventory-card{flex-direction:row;align-items:center;text-align:left;padding:4px 5px;gap:5px;min-height:44px}
+ .inventory-card img{width:30px;height:40px}
+ .inventory-card.book-clue img{width:38px;height:51px;max-width:38px}
+ .inventory-copy strong{font-size:11px}.inventory-copy span{font-size:10px}
+ #simulate .small{font-size:10px;line-height:1.13;padding:5px 3px;min-height:35px}
+ #simulate #lose{min-height:25px;padding:4px}
+}
+
+/* Keep the actual camera stream active but let the disappearing 3D fox,
+   rather than the printed target underneath it, dominate the cinematic. */
+#view.prince-catching .demo-photo,#view.prince-catching video{opacity:.10!important;transition:opacity .25s ease}

@@ -1,23 +1,24 @@
 # NOK 2027 — Ztracené příběhy | Style C
 
-Three independent AR quests: Dorian Gray, White Fang (Bílý tesák), and Captain Nemo’s Nautilus. All use the approved 3D models and cinematic animations in the existing browser game. No external CDN or server database is required.
+Four independent AR quests: Dorian Gray, White Fang (Bílý tesák), Captain Nemo’s Nautilus, and the Little Prince (Malý princ). All use the approved 3D models and cinematic animations in the existing browser game. No external CDN or server database is required.
 
 ## Play on a phone
 
 1. Open the existing GitHub Pages site over HTTPS in Safari (iOS) or Chrome (Android). Select **Spustit kameru** and grant camera access.
-2. Open [dorian-targets.html](dorian-targets.html) on another device or print the targets. Place the empty portrait vertically and the new wolf-track print on the floor. Aim the phone slightly obliquely at the tracks. Place the new nautical-map marker on a wall or table.
+2. Open [dorian-targets.html](dorian-targets.html) on another device or print the targets. Place the empty portrait vertically and the new wolf-track print on the floor. Aim the phone slightly obliquely at the tracks. Place the nautical-map marker and the fox image on a wall or table.
 3. Dorian: scan the portrait, press **Chytit Doriana**, watch him tip his hat, wave, run toward the camera and disappear in gold magic. His original photographed cover becomes the clue. Scan *Obraz Doriana Graye* to see the seven-second returning animation.
 4. White Fang: scan the paw trail and press **Chytit vlka**. He howls, flees diagonally away, gets caught by the rope net, then appears with the red leather collar beside the exact *Bílý tesák* cover (Jack London). Scan the matching edition, and the 3D book opens, the collar lifts off, the wolf jumps into the pages, and the book closes with **Vráceno!**.
 5. Nautilus: scan the nautical map and press **Chytit Nautilus**. The periscope turns to the player, bubbles engulf the submarine, and the caught Nautilus appears with the exact *Dvacet tisíc mil pod mořem* cover. Scan that edition to open a watery page portal, see miniature sea animals and watch the submarine sail back into the pages.
-6. The quests can be played in any order. The HUD shows all three independently; the correct cover remains a clue until its character is returned. Scanning each caught character's hideout again overlays that specific cover. Scanning a book before catching its own character will not return anything.
-7. In **Vyzkoušet bez kamery**, use the find/book buttons to exercise the same game and animations. **Resetovat** resets all three quests in the current mode only. Existing Dorian progress keeps its original localStorage key.
+6. Little Prince: scan the fox image and press **Chytit Malého prince**. The fox dissolves into golden sparks; a red rose grows, the prince smells it, and he lies down on his left shoulder with his head toward the rose. Scan the supplied *Malý princ* Albatros cover: the book shakes among stars, the sleeping prince floats toward it, wakes, stands on the asteroid precisely at the illustrated position, and merges into the original cover with **Vráceno!**.
+7. The quests can be played in any order. The HUD shows all four independently; the correct cover remains a clue until its character is returned. Scanning each caught character's hideout again overlays that specific cover. Scanning a book before catching its own character will not return anything.
+8. In **Vyzkoušet bez kamery**, use the find/book buttons to exercise the same game and animations. **Resetovat** resets all four quests in the current mode only. Existing Dorian progress keeps its original localStorage key.
 
 GitHub Pages: Settings → Pages → Deploy from a branch → main → / (root) → Save.
 Desktop: run `python3 -m http.server 8000` from the repository root and visit http://localhost:8000. Camera access on a different device requires HTTPS.
 
 ## Recognition
 
-The combined `assets/targets.mind` has seven targets: original Dorian hideout (0), Dorian book (1), empty Dorian portrait (2), new wolf tracks (3), and exact Bílý tesák cover (4), original nautical-map hideout (5), and exact supplied Dvacet tisíc mil pod mořem cover (6). The first five compiled entries were retained unchanged when the two new entries were appended. `compile-local.html` is a developer helper for recompiling all seven images in order. The floor marker artwork is an original printable trail; it is not a generic paw icon recognition algorithm. Print the supplied target as shown.
+The combined assets/targets.mind has nine targets: original Dorian hideout (0), Dorian book (1), empty Dorian portrait (2), wolf tracks (3), Bílý tesák cover (4), nautical-map hideout (5), Dvacet tisíc mil pod mořem cover (6), the fox image (7), and exact supplied Malý princ cover (8). All seven pre-existing compiled target entries were retained unchanged when the two new entries were appended. compile-local.html is a developer helper for recompiling all nine images in order. The markers are specific printable images, not generic character or icon recognition. Print the supplied targets as shown and scan the matching book editions.
 
 ## Models and effects
 
@@ -35,3 +36,9 @@ Live-camera recognition pauses at a finished MindAR processing frame during any 
 Progress is local to the browser: `nok-2027-dorian-test-2` `nok-2027-white-fang-v1`, and `nok-2027-nautilus-v1`, with `:demo` appended for the isolated simulation mode. No visitor data is sent anywhere. A single animation lock prevents conflicting captures and automatic returns.
 
 Use `?debug=perf` and `nokGameDebug()` in the browser console to inspect tracking phase, animation time, resolution tier and all three characters' saved progress. The original `nokDorianDebug()` remains an alias. Run the existing dependency-free mobile performance regression with `node tests/mobile-performance.mjs`.
+
+
+## Little Prince final assets
+- assets/prince/Little_Prince_Catch_C.glb — the approved articulated prince, fox and rose, including the final seven-second Catch clip with golden fox dissolve and side-sleep. Hunt uses Hunt_Entrance followed by Idle; the return stage clones the hierarchy while sharing immutable geometry and samples the actual sleeping/standing poses.
+- assets/prince/Little_Prince_book_cover.webp — exact supplied Albatros book cover, both recognition target and post-catch clue. The localized blank texture is only used for the returning animation, and the unaltered cover is restored on completion.
+- assets/prince/prince-catch-runtime.js, catch-in-game.js and prince-return-runtime.js — gold sparks, rose reveal, sleeping pose, stars, shaking 3D book, precise placement, original artwork restore. Adaptive frame clock and tracking gate preserve cinematic beats on weaker phones. The existing three localStorage keys remain unchanged; the prince uses nok-2027-little-prince-v1. No physical phone's saved progress is reset by deployment.
