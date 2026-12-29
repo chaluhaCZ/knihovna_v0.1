@@ -80,3 +80,51 @@ body.animating header{opacity:0;pointer-events:none}body.animating #hud{opacity:
 /* Keep the actual camera stream active but let the disappearing 3D fox,
    rather than the printed target underneath it, dominate the cinematic. */
 #view.prince-catching .demo-photo,#view.prince-catching video{opacity:.10!important;transition:opacity .25s ease}
+
+/* UI redesign: one library-blue visual identity. Cinematic artwork and 3D assets
+   remain unchanged; these rules only affect interface chrome. */
+:root{color-scheme:light;--brand:#097fa6;--cream:#fff;--mint:#fff;--dark:#097fa6;--muted:#e4f6fc}
+body{background:var(--brand);color:#fff;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif}
+body[data-stage="welcome"] #view{background:var(--brand)}
+button{background:#fff;color:var(--brand);font-family:inherit;border-radius:13px;font-weight:650}
+button.secondary{color:#fff;background:#ffffff25}
+button:focus-visible,a:focus-visible{outline:3px solid #fff;outline-offset:3px}
+#intro.welcome-screen{position:fixed;inset:0;z-index:5;max-width:none;min-height:0;margin:0;padding:max(30px,env(safe-area-inset-top)) 27px max(29px,env(safe-area-inset-bottom));display:flex;align-items:center;justify-content:center;text-align:center;border:0;border-radius:0;background:var(--brand);box-shadow:none;overflow-y:auto}
+.welcome-content{width:100%;max-width:380px;display:flex;flex-direction:column;align-items:center;margin:auto}
+.camera-symbol{width:112px;height:112px;border-radius:33px;background:#ffffff1d;display:grid;place-items:center;position:relative;margin-bottom:33px;flex-shrink:0}
+.camera-symbol svg{width:53px;height:53px}
+.camera-symbol .corner{position:absolute;width:14px;height:14px;border:2px solid #ffffffa6}
+.camera-symbol .tl{top:14px;left:14px;border-right:0;border-bottom:0;border-radius:5px 0 0 0}
+.camera-symbol .tr{top:14px;right:14px;border-left:0;border-bottom:0;border-radius:0 5px 0 0}
+.camera-symbol .bl{bottom:14px;left:14px;border-right:0;border-top:0;border-radius:0 0 0 5px}
+.camera-symbol .br{bottom:14px;right:14px;border-left:0;border-top:0;border-radius:0 0 5px 0}
+#intro.welcome-screen h2{color:#fff;font-size:39px;font-weight:650;line-height:1.08;letter-spacing:-.8px;margin:0 0 15px}
+#intro.welcome-screen p.welcome-message{color:#fff;font-size:19px;line-height:1.5;font-weight:400;max-width:280px;margin:0}
+.welcome-action,.story-action{width:100%;min-height:57px;display:flex;align-items:center;justify-content:center;gap:10px;padding:13px 15px;color:var(--brand);background:#fff;box-shadow:0 4px 15px #00506b26}
+.welcome-action{margin-top:35px;font-size:16px}
+.welcome-action svg,.story-action svg{width:20px;height:20px;flex-shrink:0}
+#intro-error{margin:14px 0 0!important;max-width:340px;color:#fff!important;font-size:14px;line-height:1.45}
+.debug-demo{margin-top:14px;width:100%;font-size:14px}
+#view video.preview-camera{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:cover;object-position:center;background:#142b36}
+.story-screen{position:fixed;inset:0;z-index:5;pointer-events:none;color:#fff}
+.camera-live{position:absolute;top:max(17px,env(safe-area-inset-top));left:max(17px,env(safe-area-inset-left));display:flex;align-items:center;justify-content:center;gap:7px;background:var(--brand);color:#fff;padding:8px 10px;border-radius:12px;font-size:12px;font-weight:600;line-height:1.1;box-shadow:0 2px 14px #0002}
+.camera-live svg{width:15px;height:15px}
+.live-dot{width:7px;height:7px;background:white;border-radius:50%}
+.story-panel{pointer-events:auto;position:absolute;bottom:max(13px,env(safe-area-inset-bottom));left:13px;right:13px;margin:auto;max-width:490px;padding:23px 20px 20px;border-radius:21px;background:var(--brand);color:#fff;box-shadow:0 4px 24px #0004;max-height:calc(100dvh - 75px);overflow-y:auto}
+.story-success{display:flex;align-items:center;gap:8px;margin-bottom:12px}
+.success-icon{display:grid;place-items:center;flex:0 0 34px;width:34px;height:34px;border-radius:50%;background:#ffffff24}
+.success-icon svg{width:20px;height:20px}
+.story-success h2{margin:0;color:#fff;font-size:21px;line-height:1.2;font-weight:680;letter-spacing:-.3px}
+.story-panel p{margin:0;color:#fff;font-size:16px;line-height:1.48}
+.story-panel p+p{margin-top:11px}
+.story-action{margin-top:22px;justify-content:space-between;font-size:15px;text-align:center}
+@media(max-width:365px){#intro.welcome-screen{padding-left:20px;padding-right:20px}#intro.welcome-screen h2{font-size:34px}#intro.welcome-screen p.welcome-message{font-size:18px}.story-panel{left:10px;right:10px;padding:18px 15px 16px}.story-panel p{font-size:15px}.story-success h2{font-size:19px}.story-action{font-size:14px}}
+@media(max-height:500px){.camera-symbol{width:80px;height:80px;margin-bottom:18px}.camera-symbol svg{width:40px;height:40px}.welcome-action{margin-top:20px}}
+/* Existing quest interface is retained as the next screen until its redesign. */
+#game-header,#hud{background:var(--brand);border-color:#ffffff36}
+#game-header h1,.eyebrow,.statusline span,.link,.inventory-heading #total,.inventory-copy span{color:#fff}
+.inventory-card{background:#ffffff17;border-color:#ffffff30}
+.inventory-card.active{border-color:#fff}
+.inventory-card.book-clue .inventory-copy>span[id$="inventory-label"],.inventory-card.book-clue .inventory-copy>span[id$="book-clue-title"]{color:#fff}
+.cinematic-confirm,.wolf-catch-clue{background:var(--brand);color:#fff;border-color:#ffffff66}
+.wolf-catch-clue strong{color:#fff}

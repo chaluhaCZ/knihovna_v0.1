@@ -3,23 +3,40 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#183c37">
+  <meta name="theme-color" content="#097fa6">
   <title>NOK 2027 · Ztracené příběhy</title>
-  <link rel="stylesheet" href="dorian.css?v=prince-1">
+  <link rel="stylesheet" href="dorian.css?v=ui-redesign-1">
   <script type="importmap">{"imports":{"three":"./vendor/three/three.module.min.js","three/addons/":"./vendor/three/addons/"}}</script>
-  <script type="module" src="dorian.js?v=dorian-clean-1"></script>
+  <script type="module" src="dorian.js?v=ui-redesign-1"></script>
 </head>
-<body>
+<body data-stage="welcome">
   <div id="view" aria-label="Záběr kamery nebo simulace"></div>
-  <header><div><span class="eyebrow">NOK 2027</span><h1>Ztracené příběhy</h1></div><a href="dorian-targets.html?v=dorian-clean-1" class="link">Obrázky ke skenování ↗</a></header>
-  <main id="intro">
-    <div class="intro-pictures"><img src="assets/dorian/style-c-portrait.jpg" alt="Dorian Gray"><img src="assets/wolf/wolf-portrait.jpg" alt="Bílý tesák"><img src="assets/nautilus/nautilus-portrait.jpg" alt="Nautilus"><img src="assets/prince/prince-portrait.jpg" alt="Malý princ a liška"></div>
-    <h2>Vrať postavy do jejich příběhů.</h2>
-    <p>Najdi Dorianův obraz, vlčí stopy, tajemnou námořní mapu a obrázek lišky. Chyť postavy a vrať je do správných knih.</p>
-    <button id="start" disabled>Spustit kameru</button>
-    <button id="demo" class="secondary" disabled>Vyzkoušet bez kamery</button>
-    <p class="sub">Tvůj pokrok zůstává v tomto prohlížeči.</p>
+  <header id="game-header" hidden><div><span class="eyebrow">NOK 2027</span><h1>Ztracené příběhy</h1></div><a href="dorian-targets.html?v=dorian-clean-1" class="link">Obrázky ke skenování ↗</a></header>
+  <main id="intro" class="welcome-screen">
+    <div class="welcome-content">
+      <div class="camera-symbol" aria-hidden="true">
+        <span class="corner tl"></span><span class="corner tr"></span><span class="corner bl"></span><span class="corner br"></span>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"><path d="M14.4 4H9.6L7.8 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3.8z"/><circle cx="12" cy="13" r="3.1"/></svg>
+      </div>
+      <h2>Vítejte,</h2>
+      <p class="welcome-message">nejprve je nutné povolit přístup k vašemu fotaparátu.</p>
+      <button id="start" class="welcome-action" disabled><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.4 4H9.6L7.8 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3.8z"/><circle cx="12" cy="13" r="3.1"/></svg><span id="start-label">Povolit kameru zde</span></button>
+      <p id="intro-error" role="status" aria-live="polite" hidden></p>
+      <button id="demo" class="secondary debug-demo" disabled hidden>Vyzkoušet bez kamery</button>
+    </div>
   </main>
+  <section id="story" class="story-screen" hidden aria-label="Kamera aktivní">
+    <div class="camera-live"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.4 4H9.6L7.8 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3.8z"/><circle cx="12" cy="13" r="3.1"/></svg>Kamera aktivní<span class="live-dot" aria-hidden="true"></span></div>
+    <div class="story-panel">
+      <div class="story-success">
+        <span class="success-icon"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 4 4L19 6"/></svg></span>
+        <h2 id="story-title">Vypadá to, že to funguje.</h2>
+      </div>
+      <p>Nyní si můžete prohlédnout, jak to tu vypadá ráno, než knihovna otevře.</p>
+      <p>Knihovnice musí pochytat postavy a vrátit je zpátky do knížek.</p>
+      <button id="story-next" class="story-action"><span>Které postavy hledáme dnes?</span><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14m-7-7 7 7-7 7"/></svg></button>
+    </div>
+  </section>
   <aside id="hud" hidden>
     <div class="statusline"><span id="mode"></span><button id="exit" class="small">Ukončit</button></div>
     <p id="status" role="status" aria-live="polite"></p>

@@ -2,18 +2,22 @@
 
 Four independent AR quests: Dorian Gray, White Fang (Bílý tesák), Captain Nemo’s Nautilus, and the Little Prince (Malý princ). All use the approved 3D models and cinematic animations in the existing browser game. No external CDN or server database is required.
 
+## UI redesign branch
+
+This development branch starts from the complete working main release. The approved onboarding uses #097FA6 and has two screens: permission, then a live camera view with the story and a continue button. The camera permission is requested once, directly from **Povolit kameru zde**. The second screen appears only when real video is playing. Recognition and model loading begin on **Které postavy hledáme dnes?**, using the same camera stream; the existing collection and game controls are currently the next screen. The default opening has no demo button; use `?demo=1` or `?debug=perf` for the isolated demo.
+
 ## Play on a phone
 
-1. Open the existing GitHub Pages site over HTTPS in Safari (iOS) or Chrome (Android). Select **Spustit kameru** and grant camera access.
+1. Open the existing GitHub Pages site over HTTPS in Safari (iOS) or Chrome (Android). Select **Povolit kameru zde**, grant camera access and wait for the real camera preview. Read the story overlay, then select **Které postavy hledáme dnes?** to enter the existing game.
 2. Open [dorian-targets.html](dorian-targets.html) on another device or print the targets. Place the empty portrait vertically and the new wolf-track print on the floor. Aim the phone slightly obliquely at the tracks. Place the nautical-map marker and the fox image on a wall or table.
 3. Dorian: scan the portrait, press **Chytit Doriana**, watch him tip his hat, wave, run toward the camera and disappear in gold magic. His original photographed cover becomes the clue. Scan *Obraz Doriana Graye* to see the seven-second returning animation.
 4. White Fang: scan the paw trail and press **Chytit vlka**. He howls, flees diagonally away, gets caught by the rope net, then appears with the red leather collar beside the exact *Bílý tesák* cover (Jack London). Scan the matching edition, and the 3D book opens, the collar lifts off, the wolf jumps into the pages, and the book closes with **Vráceno!**.
 5. Nautilus: scan the nautical map and press **Chytit Nautilus**. The periscope turns to the player, bubbles engulf the submarine, and the caught Nautilus appears with the exact *Dvacet tisíc mil pod mořem* cover. Scan that edition to open a watery page portal, see miniature sea animals and watch the submarine sail back into the pages.
 6. Little Prince: scan the fox image and press **Chytit Malého prince**. The fox dissolves into golden sparks; a red rose grows, the prince smells it, and he lies down on his left shoulder with his head toward the rose. Scan the supplied *Malý princ* Albatros cover: the book shakes among stars, the sleeping prince floats toward it, wakes, stands on the asteroid precisely at the illustrated position, and merges into the original cover with **Vráceno!**.
 7. The quests can be played in any order. The HUD shows all four independently; the correct cover remains a clue until its character is returned. Scanning each caught character's hideout again overlays that specific cover. Scanning a book before catching its own character will not return anything.
-8. In **Vyzkoušet bez kamery**, use the find/book buttons to exercise the same game and animations. **Resetovat** resets all four quests in the current mode only. Existing Dorian progress keeps its original localStorage key.
+8. Open the game with `?demo=1` and select **Vyzkoušet bez kamery**; use the find/book buttons to exercise the same game and animations. **Resetovat** resets all four quests in the current mode only. Existing Dorian progress keeps its original localStorage key.
 
-GitHub Pages: Settings → Pages → Deploy from a branch → main → / (root) → Save.
+GitHub Pages production remains on `main`. Do not change the production Pages source for this development branch. To test it separately, serve this branch on localhost or deploy a separate HTTPS preview.
 Desktop: run `python3 -m http.server 8000` from the repository root and visit http://localhost:8000. Camera access on a different device requires HTTPS.
 
 ## Recognition
@@ -35,7 +39,7 @@ Live-camera recognition pauses at a finished MindAR processing frame during any 
 
 Progress is local to the browser: `nok-2027-dorian-test-2` `nok-2027-white-fang-v1`, and `nok-2027-nautilus-v1`, with `:demo` appended for the isolated simulation mode. No visitor data is sent anywhere. A single animation lock prevents conflicting captures and automatic returns.
 
-Use `?debug=perf` and `nokGameDebug()` in the browser console to inspect tracking phase, animation time, resolution tier and all three characters' saved progress. The original `nokDorianDebug()` remains an alias. Run the existing dependency-free mobile performance regression with `node tests/mobile-performance.mjs`.
+Use `?debug=perf` and `nokGameDebug()` in the browser console to inspect tracking phase, animation time, resolution tier and all four characters' saved progress. The original `nokDorianDebug()` remains an alias. Run the existing dependency-free mobile performance regression with `node tests/mobile-performance.mjs`.
 
 
 ## Little Prince final assets

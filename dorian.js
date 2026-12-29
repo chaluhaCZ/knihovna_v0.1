@@ -33,13 +33,55 @@ let state=blankAll(),models={},restoredPlanes={},anchors=[];
 let mode=null,current=null,busy=false,ready=false,ar=null,renderer=null,camera=null,scene=null;
 let photo=null,plate=null,animFrame=0,lastTime=0,disposed=false,caughtStorageProblem=false,errorMessage='';
 let trackingGate=null,quality=null,sceneDrawn=true,animationPhase='scan',animationMs=0,animationCharacter=null,wolfAudio=null;
+let cameraStream=null,cameraVideo=null,requestingCamera=false,startingGame=false;
+const params=new URLSearchParams(location.search);
+const demoEnabled=params.get('demo')==='1'||params.get('debug')==='perf';
+function stage(name){
+ document.body.dataset.stage=name;
+ $('intro').hidden=name!=='welcome';$('story').hidden=name!=='story';
+ $('game-header').hidden=name!=='game';$('hud').hidden=name!=='game';
+}
+function cameraError(e){
+ if(e?.name==='NotAllowedError'||e?.name==='PermissionDeniedError')return 'Přístup ke kameře nebyl povolen. Povolte jej v nastavení prohlížeče a zkuste to znovu.';
+ if(e?.name==='NotFoundError')return 'Nepodařilo se najít kameru. Zkontrolujte zařízení a zkuste to znovu.';
+ if(e?.name==='NotReadableError')return 'Kamera je právě používána jinou aplikací. Zavřete ji a zkuste to znovu.';
+ return 'Nepodařilo se spustit kameru. '+(e?.message||'Zkontrolujte oprávnění a zkuste to znovu.');
+}
+function introError(message){$('intro-error').textContent=message;$('intro-error').hidden=!message}
+function releaseCamera(){
+ if(cameraStream){cameraStream.getTracks().forEach(t=>t.stop());cameraStream=null}
+ if(cameraVideo){cameraVideo.pause();cameraVideo.srcObject=null;cameraVideo.remove();cameraVideo=null}
+}
+async function requestCamera(){
+ if(requestingCamera||startingGame||document.body.dataset.stage!=='welcome')return;
+ requestingCamera=true;$('start').disabled=true;$('demo').disabled=true;introError('');
+ $('start-label').textContent='Čekám na povolení kamery…';
+ try{
+  if(!navigator.mediaDevices?.getUserMedia)throw Error('Kamera vyžaduje HTTPS a podporovaný prohlížeč.');
+  // Ask immediately inside the welcome button's click handler, before any
+  // model loads or AR initialization. This is the only camera acquisition.
+  cameraStream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'}}});
+  cameraVideo=document.createElement('video');cameraVideo.className='preview-camera';cameraVideo.style.position='absolute';cameraVideo.style.zIndex='0';
+  cameraVideo.autoplay=true;cameraVideo.muted=true;cameraVideo.defaultMuted=true;cameraVideo.playsInline=true;
+  cameraVideo.setAttribute('autoplay','');cameraVideo.setAttribute('muted','');cameraVideo.setAttribute('playsinline','');
+  cameraVideo.setAttribute('aria-label','Živý záběr kamery');
+  cameraVideo.srcObject=cameraStream;view.prepend(cameraVideo);
+  let timeout;
+  try{await Promise.race([cameraVideo.play(),new Promise((_,reject)=>{timeout=setTimeout(()=>reject(Error('Kamera neposkytuje obraz.')),15000)})])}
+  finally{clearTimeout(timeout)}
+  if(!cameraVideo.videoWidth||!cameraVideo.videoHeight||cameraVideo.paused)throw Error('Kamera neposkytuje obraz.');
+  // The actual video is playing. No target matching or WebGL is running yet.
+  stage('story');$('story-next').disabled=false;
+ }catch(e){console.error(e);releaseCamera();stage('welcome');introError(cameraError(e))}
+ finally{requestingCamera=false;$('start-label').textContent='Povolit kameru zde';$('start').disabled=false;$('demo').disabled=false}
+}
 const qualitySettings=()=>quality?.settings;
 function renderAnimationFrame(){renderer.render(scene,camera);sceneDrawn=true}
 const storageKey=id=>CHARACTER[id].key+(mode==='demo'?':demo':'');
 function readState(){caughtStorageProblem=false;for(const id of Object.keys(CHARACTER)){try{const raw=JSON.parse(localStorage.getItem(storageKey(id)));state[id]={caught:!!(raw?.caught||raw?.returned),returned:!!raw?.returned}}catch{state[id]=blank();caughtStorageProblem=true}}}
 function saveState(id){try{localStorage.setItem(storageKey(id),JSON.stringify(state[id]))}catch{caughtStorageProblem=true}renderUI()}
 if(new URLSearchParams(location.search).get('debug')==='perf'){
- const debug=()=>({mode,current,busy,ready,phase:animationPhase,character:animationCharacter,ms:animationMs,quality:quality?.level,fps:quality?.fps,renderPixelRatio:renderer?.getPixelRatio(),trackerPhase:trackingGate?.phase||'none',trackerRunning:!!ar?.controller?.processingVideo,cameraPlaying:!!ar?.video&&!ar.video.paused,triangles:renderer?.info.render.triangles,
+ const debug=()=>({stage:document.body.dataset.stage,mode,current,busy,ready,phase:animationPhase,character:animationCharacter,ms:animationMs,quality:quality?.level,fps:quality?.fps,renderPixelRatio:renderer?.getPixelRatio(),trackerPhase:trackingGate?.phase||'none',trackerRunning:!!ar?.controller?.processingVideo,cameraPlaying:!!cameraVideo&&!cameraVideo.paused&&cameraVideo.readyState>=2,triangles:renderer?.info.render.triangles,
  clueVisible:isHideout(current)&&!!anchors[current]?.group.visible&&!!restoredPlanes[current]?.visible,clueImage:isHideout(current)?restoredPlanes[current]?.material.map?.image?.src:null,
  saved:{...state.dorian},progress:Object.fromEntries(Object.entries(state).map(([id,s])=>[id,{...s}])),wolfCollared:models.wolf?.collar?.visible,error:errorMessage});
  window.nokDorianDebug=debug;window.nokGameDebug=debug;
@@ -226,7 +268,7 @@ function resizeDemo(){
  for(const i of Object.keys(HIDEOUT_RATIOS).map(Number)){const a=anchors[i]?.group;if(!a)continue;const s=dims(HIDEOUT_RATIOS[i]);a.scale.setScalar(s);a.position.set(0,0,0)}
  const bw=Math.min(w,h*864/1536);for(const [id,f] of [['dorian',.70],['wolf',.90],['nautilus',.94],['prince',.96]]){const cfg=CHARACTER[id],book=anchors[cfg.book]?.group;if(book){book.scale.setScalar(id==='nautilus'||id==='prince'?dims(cfg.coverRatio)*.96:bw*f);book.position.set(0,id==='dorian'?.01:id==='wolf'?-.035:0,0)}}
 }
-function showHUD(){$('intro').hidden=true;$('hud').hidden=false;$('simulate').hidden=mode!=='demo';$('mode').textContent=mode==='demo'?'Simulace · bez kamery':'Živá kamera · obrázkové AR';report('Načítám postavy a animace…');renderUI()}
+function showHUD(){stage('game');$('simulate').hidden=mode!=='demo';$('mode').textContent=mode==='demo'?'Simulace · bez kamery':'Živá kamera · obrázkové AR';report('Načítám postavy a animace…');renderUI()}
 function readyMode(m){mode=m;disposed=false;ready=false;readState();$('warning').hidden=true;current=null;busy=false;lastTime=0;errorMessage='';trackingGate=null;animationPhase='scan';animationMs=0;animationCharacter=null;showHUD()}
 async function startDemo(){
  readyMode('demo');scene=new THREE.Scene();camera=new THREE.PerspectiveCamera(36,1,.035,50);camera.position.set(0,0,4.78);camera.lookAt(0,0,0);
@@ -237,13 +279,23 @@ async function startDemo(){
  resizeDemo();addEventListener('resize',resizeDemo);lights();await loadAssets();ready=true;tick(performance.now());renderUI();
 }
 async function startCamera(){
- if(!navigator.mediaDevices?.getUserMedia)throw Error('Kamera vyžaduje HTTPS a podporovaný prohlížeč.');
+ if(!cameraVideo||!cameraStream?.getVideoTracks().some(t=>t.readyState==='live'))throw Error('Kamera není aktivní. Povolte ji znovu.');
  readyMode('camera');const {MindARThree}=await import('./vendor/mindar/mindar-image-three.prod.js');
  const src='./assets/targets.mind?v=dorian-clean-1';const res=await fetch(src);if(!res.ok)throw Error('Nelze načíst obrázkové cíle.');
  ar=new MindARThree({container:view,imageTargetSrc:src,maxTrack:1,uiLoading:'no',uiScanning:'no',uiError:'no'});
  ({scene,camera,renderer}=ar);configureRenderer();anchors=Array.from({length:TARGET_COUNT},(_,i)=>i).map(i=>ar.addAnchor(i));
  anchors.forEach((a,i)=>{a.onTargetFound=()=>markTarget(i);a.onTargetLost=()=>{if(current===i)markTarget(null)}});
- lights();await loadAssets();report('Povol přístup ke kameře a počkej na připravení sledování…');await ar.start();
+ lights();await loadAssets();report('Připravuji rozpoznávání obrázků…');
+ // Reuse the already playing video rather than starting another stream.
+ // MindAR is vendored at a fixed version; its start() invokes _startVideo()
+ // before _startAR(), so provide the existing element for its calibration.
+ ar._startVideo=async()=>{
+  if(!cameraVideo||!cameraStream?.getVideoTracks().some(t=>t.readyState==='live'))throw Error('Kamera byla odpojena.');
+  await cameraVideo.play();
+  ar.video=cameraVideo;cameraVideo.classList.remove('preview-camera');
+  cameraVideo.setAttribute('width',cameraVideo.videoWidth);cameraVideo.setAttribute('height',cameraVideo.videoHeight);
+ };
+ await ar.start();
  trackingGate=new TrackingGate(ar.controller,ar.video);renderer.domElement.style.zIndex='1';ar.video.style.zIndex='0';
  if(ar.cssRenderer?.domElement)ar.cssRenderer.domElement.style.pointerEvents='none';
  ready=true;tick(performance.now());renderUI();const id=targetCharacter(current);if(id&&isBook(current)&&state[id].caught&&!state[id].returned)void returnToBook(id);
@@ -284,13 +336,23 @@ async function returnToBook(id){
 function stop(){
  disposed=true;ready=false;cancelAnimationFrame(animFrame);removeEventListener('resize',resizeDemo);trackingGate?.dispose();trackingGate=null;quality=null;
  if(ar){try{ar.stop()}catch{}try{ar.video?.srcObject?.getTracks().forEach(t=>t.stop())}catch{}}
+ releaseCamera();
  wolfAudio?.pause();renderer?.dispose();scene?.traverse(o=>{if(o.isMesh){o.geometry?.dispose();const ms=Array.isArray(o.material)?o.material:[o.material];ms.forEach(m=>m?.dispose())}});
  view.replaceChildren();view.classList.remove('wolf-book-scene','nautilus-book-scene','prince-book-scene','prince-catching');ar=null;renderer=null;scene=null;camera=null;models={};anchors=[];restoredPlanes={};photo=null;plate=null;mode=null;busy=false;current=null;
- document.body.classList.remove('animating');$('intro').hidden=false;$('hud').hidden=true;$('start').disabled=false;$('demo').disabled=false;
+ document.body.classList.remove('animating');stage('welcome');$('start').disabled=false;$('demo').disabled=false;$('story-next').disabled=false;
 }
-async function start(which){$('start').disabled=true;$('demo').disabled=true;try{await(which==='camera'?startCamera():startDemo())}catch(e){console.error(e);stop();$('intro').querySelector('.sub').textContent='Nepodařilo se spustit '+(which==='camera'?'kameru':'simulaci')+'. '+(e?.message||'Zkontroluj oprávnění nebo zkus jiný prohlížeč.')}}
-$('start').onclick=()=>start('camera');$('demo').onclick=()=>start('demo');
+async function start(which){
+ if(startingGame||requestingCamera||mode)return;
+ if(which==='camera'&&document.body.dataset.stage!=='story')return;
+ if(which==='demo'&&(!demoEnabled||document.body.dataset.stage!=='welcome'))return;
+ startingGame=true;$('start').disabled=true;$('demo').disabled=true;$('story-next').disabled=true;introError('');
+ try{await(which==='camera'?startCamera():startDemo())}
+ catch(e){console.error(e);stop();introError(which==='camera'?cameraError(e):'Nepodařilo se spustit simulaci. '+(e?.message||'Zkus jiný prohlížeč.'))}
+ finally{startingGame=false}
+}
+$('start').onclick=requestCamera;$('story-next').onclick=()=>start('camera');$('demo').onclick=()=>start('demo');
 $('find').onclick=()=>simulate(CHARACTER.dorian.hideouts[0]);$('book').onclick=()=>simulate(CHARACTER.dorian.book);$('findWolf').onclick=()=>simulate(CHARACTER.wolf.hideouts[0]);$('wolfBook').onclick=()=>simulate(CHARACTER.wolf.book);$('findNautilus').onclick=()=>simulate(CHARACTER.nautilus.hideouts[0]);$('nautilusBook').onclick=()=>simulate(CHARACTER.nautilus.book);$('findPrince').onclick=()=>simulate(CHARACTER.prince.hideouts[0]);$('princeBook').onclick=()=>simulate(CHARACTER.prince.book);$('lose').onclick=()=>simulate(null);
 $('catch').onclick=catchCharacter;$('exit').onclick=()=>{if(!busy)location.reload()};
 $('reset').onclick=()=>{if(ready&&!busy&&confirm('Vymazat pokrok všech čtyř postav v této hře?')){state=blankAll();errorMessage='';for(const id of Object.keys(CHARACTER))saveState(id);restoreClues();attachModel();renderUI()}};
+$('demo').hidden=!demoEnabled;
 $('start').disabled=false;$('demo').disabled=false;
